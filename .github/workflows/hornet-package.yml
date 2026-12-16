@@ -1,0 +1,51 @@
+name: Publish Hornet Theme archive
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/hornet-package.yml']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    if: github.repository == 'Zairifki/Hornet-Theme' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      IMAGE: ghcr.io/zairifki/hornet-theme
+      VERSION: 1.0.0-r3
+    steps:
+      - name: Verify release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir archive
+          cd archive
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" \
+            -p SHA256SUMS -p install.sh \
+            -p "luci-theme-hornet-$VERSION.apk" -p "luci-theme-hornet_${VERSION}_all.ipk"
+          echo '34072d65d04013887280159056c132a53efb0e5f9e3568adcda7140e6c4373de  SHA256SUMS' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+      - name: Package files without a runtime
+        run: |
+          docker build -t "$IMAGE:$VERSION" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label 'org.opencontainers.image.description=Hornet Theme for OpenWrt LuCI. File archive only. See the README for SSH installation.' \
+            -f - archive <<'EOF'
+          FROM scratch
+          COPY . /hornet/
+          EOF
+      - name: Publish to GitHub Packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION"
+          docker tag "$IMAGE:$VERSION" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
