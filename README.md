@@ -2,29 +2,27 @@
 
 Tema LuCI untuk OpenWrt dengan paparan telefon dan desktop, penggunaan WAN, graf trafik 1–60 saat dan susun atur Overview yang boleh diubah.
 
-![Pratonton dengan data simulasi](preview.png)
-
 ## Pasang melalui SSH
 
-Untuk OpenWrt dengan LuCI berasaskan ucode, akaun root, Internet, repositori yang berfungsi dan tema sandaran. Buka satu sesi SSH sehingga LuCI boleh diakses. Uji pada satu modem dahulu. Pemasangan ini mengubah tema dan memulakan semula rpcd. Firmware tidak diflash.
-
-Arahan berikut memerlukan repositori awam Zairifki/Hornet-Theme dengan fail di akar cabang main. Gunakan hanya jika anda mempercayai sumber ini. Pakej APK tidak ditandatangani. Skrip menyemak SHA-256 sebelum menggunakan --allow-untrusted.
+Log masuk ke modem sebagai `root`, salin satu baris di bawah dan tekan Enter. Modem akan mengambil pakej APK atau IPK yang sesuai terus dari GitHub, memasangnya dan mengaktifkan Hornet. Anda tidak perlu memuat turun atau memindahkan fail secara manual.
 
 ```sh
-(
-  set -e
-  d=$(mktemp -d /tmp/hn.XXXXXX)
-  trap 'rm -rf "$d"' EXIT
-  cd "$d"
-  wget -O install.sh https://raw.githubusercontent.com/Zairifki/Hornet-Theme/main/install.sh
-  echo 'f1135f02275936c94ddfe8783786e2c1e16e4da4f6cfc516a31f12f356e42e14  install.sh' | sha256sum -c -
-  sh install.sh
-)
+(f=$(mktemp /tmp/hn.XXXXXX) || exit 1; trap 'rm -f "$f"' EXIT; wget -O "$f" https://raw.githubusercontent.com/Zairifki/Hornet-Theme/main/install.sh && echo "f1135f02275936c94ddfe8783786e2c1e16e4da4f6cfc516a31f12f356e42e14  $f" | sha256sum -c - && sh "$f")
 ```
 
-Jika menggunakan repositori persendirian, pindahkan install.sh dan kedua-dua pakej ke folder /tmp/Hornet-Theme pada modem. Jalankan `sh /tmp/Hornet-Theme/install.sh local`. Mod ini masih memerlukan Internet untuk indeks pakej dan kebergantungan.
+Tunggu sehingga tertera **Hornet Theme 1.0.0-r3 aktif.** Muat semula LuCI dan pastikan halaman boleh dibuka sebelum menutup sesi SSH. Jika berlaku ralat, semak mesej dalam terminal sebelum mencuba lagi.
 
-Skrip memilih APK atau IPK mengikut pengurus pakej. LuCI lama yang hanya menyokong Lua tidak disokong. Jika terdapat ralat, semak log dan status sebelum mengulang. Jumlah data berdasarkan kaunter WAN dan boleh ditetapkan semula apabila sambungan dimulakan semula. Paparan plugin berasingan mungkin berbeza.
+### Keperluan dan kesan pemasangan
+
+- Gunakan OpenWrt dengan LuCI berasaskan ucode, tema sandaran, sambungan Internet dan repositori pakej yang berfungsi.
+- Arahan menyemak SHA-256 skrip sebelum menjalankannya. Skrip menyemak SHA-256 pakej sebelum pemasangan. APK ini tidak ditandatangani dan dipasang dengan `--allow-untrusted`. Jalankan hanya jika anda mempercayai sumber ini.
+- Pemasangan memulakan semula `rpcd` dan membersihkan fail pemasangan sementara di `/tmp`. Firmware kekal seperti sedia ada.
+
+## Pratonton
+
+![Pratonton dengan data simulasi](preview.png)
+
+Jumlah data berdasarkan kaunter WAN dan boleh ditetapkan semula apabila sambungan dimulakan semula. Paparan plugin berasingan mungkin berbeza.
 
 ## Kembali ke Bootstrap dan buang Hornet
 
