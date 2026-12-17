@@ -48,3 +48,7 @@ fi
 ## Kredit
 
 Diubah suai daripada [luci-theme-carbon](https://github.com/mrjoechen/luci-theme-carbon) untuk Hornet. Lihat LICENSE untuk Apache License 2.0. Logo Hornet dibekalkan oleh pemilik projek. Pratonton dan ujian menggunakan data simulasi.
+
+## Release beta r4
+
+Untuk mencuba versi beta 1.0.0-r4, lihat [arahan pemasangan SSH terus pada release r4](https://github.com/Zairifki/Hornet-Theme/releases/tag/v1.0.0-r4#pasang-melalui-ssh-pada-openwrt). Ini versi ujian, belum diuji pada AW1000 sebenar; pemasang automatik di atas kekal pada versi stabil r3.
