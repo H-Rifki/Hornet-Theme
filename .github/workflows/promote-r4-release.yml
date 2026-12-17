@@ -1,0 +1,92 @@
+name: Promote Hornet Theme r4 to regular release
+on:
+  push:
+    branches: ['docs/ssh-release-guides']
+    paths: ['.github/workflows/promote-r4-release.yml']
+permissions:
+  contents: read
+jobs:
+  promote:
+    if: github.repository == 'Zairifki/Hornet-Theme' && github.ref == 'refs/heads/docs/ssh-release-guides'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Zairifki/Hornet-Theme
+    steps:
+      - name: Promote existing r4 and preserve immutable assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api "repos/$GH_REPO/releases/tags/v1.0.0-r4" > before.json
+          jq -e '.id == 486029927 and .tag_name == "v1.0.0-r4" and .draft == false and .prerelease == true and .immutable == true' before.json
+          cat > notes.md <<'HORNET_NOTES'
+          ## Hornet Theme 1.0.0-r4
+          
+          Binaan tema LuCI dengan Customize Dashboard, susun atur Overview yang boleh diubah, Download/Upload di atas dan System Information di bawahnya. Termasuk preset Default, Home Wi-Fi dan Multi-WAN serta sehingga empat graf trafik.
+          
+          Ujian automatik IPK, APK dan Chromium (desktop dan telefon 320/390 px) lulus. Gambar dalam aset dihasilkan menggunakan data simulasi router.
+          
+          Pemilik projek telah mengesahkan penggunaan r4 pada router dan meminta release biasa. Ujian keserasian menyeluruh serta rollback pada semua peranti belum disahkan. APK tidak ditandatangani; pilih format yang sepadan dengan pengurus pakej router dan semak SHA256SUMS.
+          
+          r4 ialah release GitHub terkini. Release dan pemasang r3 kekal tersedia; tag GitHub Packages serta firmware HornetWRT Gen1 tidak diubah.
+          
+          [Ujian binaan yang disahkan](https://github.com/Zairifki/Hornet-Theme/actions/runs/50006493079)
+          
+          
+          <!-- hornet-ssh-guide-v1 -->
+          
+          ## Pasang melalui SSH pada OpenWrt
+          
+          Log masuk sebagai `root` pada router. Pilih **satu sahaja** format yang sepadan dengan pengurus pakej firmware. Pastikan ruang storan, sambungan Internet, LuCI dan dependencies yang sesuai; buat sandaran konfigurasi. Jangan paksa pemasangan jika ada konflik.
+          
+          Pastikan tema sandaran dan akses SSH berfungsi sebelum memasang; keserasian bergantung pada versi LuCI dan firmware.
+          
+          Memerlukan LuCI ucode serta tema sandaran (contohnya Bootstrap). Selepas pemasangan, pilih Hornet di LuCI → System → System → Language and Style. Biarkan sesi SSH dibuka sehingga LuCI berfungsi.
+          
+          ### APK (OpenWrt dengan apk)
+          
+          APK tempatan ini mungkin tidak ditandatangani. Arahan di bawah membenarkan **hanya fail tempatan yang telah disemak SHA-256** menggunakan `--allow-untrusted`; gunakan hanya jika anda mempercayai sumber dan menerima risiko. Tetapan kepercayaan sistem tidak diubah. Jika tidak, tunggu pakej bertandatangan.
+          
+          ```sh
+          (
+            set -e
+            command -v apk >/dev/null
+            d=$(mktemp -d /tmp/hornet.XXXXXX)
+            trap 'rm -rf "$d"' EXIT
+            cd "$d"
+            wget -O 'luci-theme-hornet-1.0.0-r4.apk' 'https://github.com/Zairifki/Hornet-Theme/releases/download/v1.0.0-r4/luci-theme-hornet-1.0.0-r4.apk'
+            echo 'ae42dfaa017cc5d5c5aad08f9f68f7d826f1cfc0ec5efff56e187c98c4ff2111  luci-theme-hornet-1.0.0-r4.apk' | sha256sum -c -
+            apk update
+            apk add --allow-untrusted './luci-theme-hornet-1.0.0-r4.apk'
+          )
+          ```
+          
+          ### IPK (OpenWrt dengan opkg)
+          
+          ```sh
+          (
+            set -e
+            command -v opkg >/dev/null
+            d=$(mktemp -d /tmp/hornet.XXXXXX)
+            trap 'rm -rf "$d"' EXIT
+            cd "$d"
+            wget -O 'luci-theme-hornet_1.0.0-r4_all.ipk' 'https://github.com/Zairifki/Hornet-Theme/releases/download/v1.0.0-r4/luci-theme-hornet_1.0.0-r4_all.ipk'
+            echo '7bf6826cd6d8ca672d391e464b4a0fedd1c4132fc9afbcbe3c4e870c972ebf7a  luci-theme-hornet_1.0.0-r4_all.ipk' | sha256sum -c -
+            opkg update
+            opkg install './luci-theme-hornet_1.0.0-r4_all.ipk'
+          )
+          ```
+          
+          
+          HORNET_NOTES
+          gh release edit v1.0.0-r4 --title 'Hornet Theme 1.0.0-r4' --notes-file notes.md --prerelease=false --latest
+          gh api "repos/$GH_REPO/releases/tags/v1.0.0-r4" > after.json
+          jq -e '.id == 486029927 and .prerelease == false and .draft == false and .immutable == true' after.json
+          jq -S '[.assets[] | {id,name,digest,size}]' before.json > assets-before.json
+          jq -S '[.assets[] | {id,name,digest,size}]' after.json > assets-after.json
+          cmp assets-before.json assets-after.json
+          gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name' | grep -Fx 'v1.0.0-r4'
