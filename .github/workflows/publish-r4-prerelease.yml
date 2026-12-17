@@ -1,0 +1,57 @@
+name: Publish tested r4 pre-release
+on:
+  push:
+    branches: ['dev/customize-dashboard-r4']
+    paths: ['.github/workflows/publish-r4-prerelease.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: hornet-r4-prerelease
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'Zairifki/Hornet-Theme' && github.ref == 'refs/heads/dev/customize-dashboard-r4'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: Zairifki/Hornet-Theme
+      TAG: v1.0.0-r4
+      TESTED_SHA: 2ddece31692b6608b07f6bfd1cb887d0c6d1126d
+      RUN_ID: '50006493079'
+    steps:
+      - name: Verify successful candidate run and publish only a pre-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh run view "$RUN_ID" -R "$REPO" --json headSha --jq .headSha)" = "$TESTED_SHA"
+          test "$(gh run view "$RUN_ID" -R "$REPO" --json conclusion --jq .conclusion)" = success
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite it.'
+            exit 1
+          fi
+          gh run download "$RUN_ID" -R "$REPO" -n hornet-dashboard-r4-candidate -D candidate
+          cd candidate
+          printf '%s\n' \
+            'ae42dfaa017cc5d5c5aad08f9f68f7d826f1cfc0ec5efff56e187c98c4ff2111  luci-theme-hornet-1.0.0-r4.apk' \
+            '7bf6826cd6d8ca672d391e464b4a0fedd1c4132fc9afbcbe3c4e870c972ebf7a  luci-theme-hornet_1.0.0-r4_all.ipk' > expected-sha256
+          cmp expected-sha256 SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cat > release-notes.md <<'EOF'
+          ## Hornet Theme 1.0.0-r4 — Pre-release
+
+          Binaan ujian tema LuCI dengan Customize Dashboard, susun atur Overview yang boleh diubah, Download/Upload di atas dan System Information di bawahnya. Termasuk preset Default, Home Wi-Fi dan Multi-WAN serta sehingga empat graf trafik.
+
+          Ujian automatik IPK, APK dan Chromium (desktop dan telefon 320/390 px) lulus. Gambar dalam aset dihasilkan menggunakan data simulasi router.
+
+          **Belum disahkan pada router AW1000 sebenar.** APK tidak ditandatangani. Jangan gunakan untuk pemasangan produksi sehingga keserasian dan rollback disahkan. Pilih format pakej yang sepadan dengan pengurus pakej router dan semak SHA256SUMS.
+
+          Versi stabil r3, pemasang r3, GitHub Packages latest dan firmware HornetWRT Gen1 tidak diubah.
+
+          [Ujian binaan yang disahkan](https://github.com/Zairifki/Hornet-Theme/actions/runs/50006493079)
+          EOF
+          gh release create "$TAG" -R "$REPO" --target "$TESTED_SHA" --title 'Hornet Theme 1.0.0-r4 (Pre-release)' --prerelease --latest=false --notes-file release-notes.md \
+            luci-theme-hornet-1.0.0-r4.apk luci-theme-hornet_1.0.0-r4_all.ipk SHA256SUMS \
+            screenshots/desktop.png screenshots/mobile-overview.png screenshots/mobile-customize.png
+          test "$(gh release view "$TAG" -R "$REPO" --json isPrerelease --jq .isPrerelease)" = true
