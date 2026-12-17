@@ -1,0 +1,137 @@
+name: Add SSH installation instructions to existing releases
+on:
+  push:
+    branches: ['docs/ssh-release-guides']
+    paths: ['.github/workflows/document-release-ssh.yml']
+permissions:
+  contents: read
+jobs:
+  docs:
+    if: github.repository == 'Zairifki/Hornet-Theme' && github.ref == 'refs/heads/docs/ssh-release-guides'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Zairifki/Hornet-Theme
+    steps:
+      - name: Append release-specific SSH instructions without changing assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh release view 'v1.0.0-r4' --json body --jq .body > current.md
+          if grep -Fq '<!-- hornet-ssh-guide-v1 -->' current.md; then
+            echo 'v1.0.0-r4: SSH guide already present'
+          else
+            cat >> current.md <<'HORNET_SSH_GUIDE'
+          
+          <!-- hornet-ssh-guide-v1 -->
+          
+          ## Pasang melalui SSH pada OpenWrt
+          
+          Log masuk sebagai `root` pada router. Pilih **satu sahaja** format yang sepadan dengan pengurus pakej firmware. Pastikan ruang storan, sambungan Internet, LuCI dan dependencies yang sesuai; buat sandaran konfigurasi. Jangan paksa pemasangan jika ada konflik.
+          
+          **Beta:** untuk ujian terkawal sahaja; jangan pasang pada router produksi. Pastikan tema sandaran dan akses SSH berfungsi sebelum menguji.
+          
+          Memerlukan LuCI ucode serta tema sandaran (contohnya Bootstrap). Selepas pemasangan, pilih Hornet di LuCI → System → System → Language and Style. Biarkan sesi SSH dibuka sehingga LuCI berfungsi.
+          
+          ### APK (OpenWrt dengan apk)
+          
+          APK tempatan ini mungkin tidak ditandatangani. Arahan di bawah membenarkan **hanya fail tempatan yang telah disemak SHA-256** menggunakan `--allow-untrusted`; gunakan hanya jika anda mempercayai sumber dan menerima risiko. Tetapan kepercayaan sistem tidak diubah. Jika tidak, tunggu pakej bertandatangan.
+          
+          ```sh
+          (
+            set -e
+            command -v apk >/dev/null
+            d=$(mktemp -d /tmp/hornet.XXXXXX)
+            trap 'rm -rf "$d"' EXIT
+            cd "$d"
+            wget -O 'luci-theme-hornet-1.0.0-r4.apk' 'https://github.com/Zairifki/Hornet-Theme/releases/download/v1.0.0-r4/luci-theme-hornet-1.0.0-r4.apk'
+            echo 'ae42dfaa017cc5d5c5aad08f9f68f7d826f1cfc0ec5efff56e187c98c4ff2111  luci-theme-hornet-1.0.0-r4.apk' | sha256sum -c -
+            apk update
+            apk add --allow-untrusted './luci-theme-hornet-1.0.0-r4.apk'
+          )
+          ```
+          
+          ### IPK (OpenWrt dengan opkg)
+          
+          ```sh
+          (
+            set -e
+            command -v opkg >/dev/null
+            d=$(mktemp -d /tmp/hornet.XXXXXX)
+            trap 'rm -rf "$d"' EXIT
+            cd "$d"
+            wget -O 'luci-theme-hornet_1.0.0-r4_all.ipk' 'https://github.com/Zairifki/Hornet-Theme/releases/download/v1.0.0-r4/luci-theme-hornet_1.0.0-r4_all.ipk'
+            echo '7bf6826cd6d8ca672d391e464b4a0fedd1c4132fc9afbcbe3c4e870c972ebf7a  luci-theme-hornet_1.0.0-r4_all.ipk' | sha256sum -c -
+            opkg update
+            opkg install './luci-theme-hornet_1.0.0-r4_all.ipk'
+          )
+          ```
+          
+          HORNET_SSH_GUIDE
+            gh release edit 'v1.0.0-r4' --notes-file current.md
+            gh release view 'v1.0.0-r4' --json body --jq .body | grep -F '<!-- hornet-ssh-guide-v1 -->'
+          fi
+          gh release view 'v1.0.0-r3' --json body --jq .body > current.md
+          if grep -Fq '<!-- hornet-ssh-guide-v1 -->' current.md; then
+            echo 'v1.0.0-r3: SSH guide already present'
+          else
+            cat >> current.md <<'HORNET_SSH_GUIDE'
+          
+          <!-- hornet-ssh-guide-v1 -->
+          
+          ## Pasang melalui SSH pada OpenWrt
+          
+          Log masuk sebagai `root` pada router. Pilih **satu sahaja** format yang sepadan dengan pengurus pakej firmware. Pastikan ruang storan, sambungan Internet, LuCI dan dependencies yang sesuai; buat sandaran konfigurasi. Jangan paksa pemasangan jika ada konflik.
+          
+          Memerlukan LuCI ucode serta tema sandaran (contohnya Bootstrap). Selepas pemasangan, pilih Hornet di LuCI → System → System → Language and Style. Biarkan sesi SSH dibuka sehingga LuCI berfungsi.
+          
+          ### APK (OpenWrt dengan apk)
+          
+          APK tempatan ini mungkin tidak ditandatangani. Arahan di bawah membenarkan **hanya fail tempatan yang telah disemak SHA-256** menggunakan `--allow-untrusted`; gunakan hanya jika anda mempercayai sumber dan menerima risiko. Tetapan kepercayaan sistem tidak diubah. Jika tidak, tunggu pakej bertandatangan.
+          
+          ```sh
+          (
+            set -e
+            command -v apk >/dev/null
+            d=$(mktemp -d /tmp/hornet.XXXXXX)
+            trap 'rm -rf "$d"' EXIT
+            cd "$d"
+            wget -O 'luci-theme-hornet-1.0.0-r3.apk' 'https://github.com/Zairifki/Hornet-Theme/releases/download/v1.0.0-r3/luci-theme-hornet-1.0.0-r3.apk'
+            echo '65e06f261e80496ad0e1c2266d2990a43da88f7c6ffb8ccb42fbbc2b1daa9ec2  luci-theme-hornet-1.0.0-r3.apk' | sha256sum -c -
+            apk update
+            apk add --allow-untrusted './luci-theme-hornet-1.0.0-r3.apk'
+          )
+          ```
+          
+          ### IPK (OpenWrt dengan opkg)
+          
+          ```sh
+          (
+            set -e
+            command -v opkg >/dev/null
+            d=$(mktemp -d /tmp/hornet.XXXXXX)
+            trap 'rm -rf "$d"' EXIT
+            cd "$d"
+            wget -O 'luci-theme-hornet_1.0.0-r3_all.ipk' 'https://github.com/Zairifki/Hornet-Theme/releases/download/v1.0.0-r3/luci-theme-hornet_1.0.0-r3_all.ipk'
+            echo '86adba6ca22416a126b04a38353015179d86af3d37f023328c7fad4f2388bee4  luci-theme-hornet_1.0.0-r3_all.ipk' | sha256sum -c -
+            opkg update
+            opkg install './luci-theme-hornet_1.0.0-r3_all.ipk'
+          )
+          ```
+          
+          ### Pemasang stabil automatik (pilihan r3 sahaja)
+          
+          Pemasang ini memilih pengurus pakej, memasang dan mengaktifkan tema r3. APK tempatan menggunakan `--allow-untrusted` selepas semakan checksum.
+          
+          ```sh
+          (f=$(mktemp /tmp/hn.XXXXXX) || exit 1; trap 'rm -f "$f"' EXIT; wget -O "$f" 'https://github.com/Zairifki/Hornet-Theme/releases/download/v1.0.0-r3/install.sh' && echo "f1135f02275936c94ddfe8783786e2c1e16e4da4f6cfc516a31f12f356e42e14  $f" | sha256sum -c - && sh "$f")
+          ```
+          
+          HORNET_SSH_GUIDE
+            gh release edit 'v1.0.0-r3' --notes-file current.md
+            gh release view 'v1.0.0-r3' --json body --jq .body | grep -F '<!-- hornet-ssh-guide-v1 -->'
+          fi
