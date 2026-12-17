@@ -1,0 +1,46 @@
+name: Hornet dashboard candidate (no publish)
+on:
+  push:
+    branches: ['dev/customize-dashboard-r4']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    if: github.repository == 'Zairifki/Hornet-Theme'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Test source and build IPK
+        run: |
+          set -eu
+          node --check dashboard-src/www/luci-static/hornet/hornet.js
+          node --check dashboard-src/www/luci-static/resources/menu-hornet.js
+          node tests/dashboard.test.cjs dashboard-src/www/luci-static/hornet/hornet.js
+          python3 -m json.tool dashboard-src/usr/share/rpcd/acl.d/luci-theme-hornet.json >/dev/null
+          python3 scripts/build-dashboard.py
+          sh -n candidate/control/postinst
+          sh -n candidate/control/prerm
+      - name: Test actual browser at desktop and phone widths
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/browser.test.cjs candidate/root
+      - name: Build and inspect unsigned APK candidate
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work alpine:3.23 sh scripts/build-apk.sh candidate
+      - name: Keep test artifacts (not a release)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hornet-dashboard-r4-candidate
+          path: |
+            candidate/*.ipk
+            candidate/*.apk
+            candidate/SHA256SUMS
+            candidate/apk-metadata.txt
+            candidate/screenshots/
+          if-no-files-found: error
+          retention-days: 7
