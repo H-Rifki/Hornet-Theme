@@ -1,8 +1,10 @@
-# Hornet Theme · 1.0.0-r3
+# Hornet Theme · 1.0.0-r4
 
 Tema LuCI untuk OpenWrt dengan paparan telefon dan desktop, penggunaan WAN, graf trafik 1–60 saat dan susun atur Overview yang boleh diubah.
 
-## Pasang melalui SSH
+**Release terkini: [1.0.0-r4](https://github.com/Zairifki/Hornet-Theme/releases/tag/v1.0.0-r4).** Gunakan [panduan SSH r4](#ssh-pasang-r4) di bawah untuk versi terkini.
+
+## Pasang melalui SSH — pemasang r3 (versi terdahulu)
 
 Log masuk ke modem sebagai `root`, salin blok di bawah dan tekan Enter. Modem akan mengambil pakej APK atau IPK yang sesuai terus dari GitHub, memasangnya dan mengaktifkan Hornet. Anda tidak perlu memuat turun atau memindahkan fail secara manual.
 
@@ -75,11 +77,11 @@ fi
 
 Diubah suai daripada [luci-theme-carbon](https://github.com/mrjoechen/luci-theme-carbon) untuk Hornet. Lihat LICENSE untuk Apache License 2.0. Logo Hornet dibekalkan oleh pemilik projek. Pratonton dan ujian menggunakan data simulasi.
 
-## Release beta r4
+## Release r4
 
-[Release r4](https://github.com/Zairifki/Hornet-Theme/releases/tag/v1.0.0-r4) ialah versi ujian; pemasang automatik stabil di atas kekal pada r3. Pada satu AW1000, CURL berjaya memuat turun IPK r4, SHA256 sepadan dan OPKG berjaya menaik taraf r3 ke r4. Ujian paparan dan keserasian penuh belum disahkan. Jangan gunakan pada router produksi sehingga ujian dan rollback disahkan.
+[Release r4](https://github.com/Zairifki/Hornet-Theme/releases/tag/v1.0.0-r4) ialah GitHub Latest Release atas permintaan pemilik projek selepas menggunakan tema ini. Pemasang automatik di atas kekal pada r3. Pada satu AW1000, CURL berjaya memuat turun IPK r4, SHA256 sepadan dan OPKG berjaya menaik taraf r3 ke r4. Ujian paparan dan keserasian penuh belum disahkan. Keserasian dan rollback pada semua peranti belum disahkan; simpan sandaran dan pastikan akses SSH serta tema alternatif berfungsi.
 
-### SSH: pasang beta r4 (ujian terkawal)
+### SSH: pasang r4
 
 Pastikan akses SSH, tema Bootstrap, sandaran konfigurasi dan ruang mencukupi. APK tidak ditandatangani; jalankan blok ini untuk APK hanya jika mempercayai sumber dan menerima risiko `--allow-untrusted` bagi fail tempatan yang disahkan checksum. Blok tidak mengaktifkan tema secara eksplisit. Jika dependency belum tersedia, semak feed sepadan dengan firmware; jangan paksa pemasangan.
 
