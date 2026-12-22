@@ -1,0 +1,79 @@
+{
+  "luci-theme-hornet": {
+    "description": "Hornet dashboard and language preference",
+    "read": {
+      "cgi-io": [
+        "exec"
+      ],
+      "ubus": {
+        "system": [
+          "board",
+          "info"
+        ],
+        "network.interface": [
+          "dump"
+        ],
+        "network.device": [
+          "status"
+        ],
+        "network.wireless": [
+          "status"
+        ],
+        "iwinfo": [
+          "assoclist"
+        ],
+        "luci-rpc": [
+          "getDHCPLeases",
+          "getNetworkDevices",
+          "getHostHints",
+          "getWirelessDevices"
+        ],
+        "file": [
+          "list",
+          "read"
+        ],
+        "uci": [
+          "get"
+        ],
+        "luci": [
+          "getUnixtime"
+        ]
+      },
+      "file": {
+        "/proc/stat": [
+          "read"
+        ],
+        "/proc/meminfo": [
+          "read"
+        ],
+        "/proc/net/arp": [
+          "read"
+        ],
+        "/usr/bin/hornet-dashboard-sim": [
+          "exec"
+        ],
+        "/proc/sys/net/netfilter/nf_conntrack_count": [
+          "read"
+        ],
+        "/sys/class/thermal/thermal_zone0/temp": [
+          "read"
+        ]
+      },
+      "uci": [
+        "luci",
+        "system"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "uci": [
+          "set",
+          "commit"
+        ]
+      },
+      "uci": [
+        "luci"
+      ]
+    }
+  }
+}
