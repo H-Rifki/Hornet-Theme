@@ -293,3 +293,9 @@ body :is(.cb-login-card,.cb-login-brand .hb,.modal,.cbi-filebrowser,.dashboard-w
 .h-down .hic,.htraffic-add .hbtn{color:var(--ha)}
 .cb-footer{overflow-wrap:anywhere}
 @media(max-width:380px){.cb-toolbar{gap:4px}.hn-palette.hbtn{padding:5px}.hcustom-modal{padding:11px}.hcustom-modal .hopt{gap:3px}}
+.hn-settings .hn-line button.hswitch{display:block;box-sizing:border-box;width:44px;height:26px;min-height:26px;min-width:44px;padding:3px;border-radius:20px}
+.hn-settings .hswitch[aria-checked=true]:before{transform:translateX(18px)}
+.hn-settings button.hn-dot{min-width:28px;min-height:28px;width:28px;height:28px;padding:0;border-radius:50%}
+.hn-settings .hn-actions{margin-inline:-16px;padding-inline:16px}
+.hn-settings .hn-colors{gap:4px}
+.hcustom-modal .hopt button.hswitch{display:block;min-width:41px;padding:2px;line-height:1}

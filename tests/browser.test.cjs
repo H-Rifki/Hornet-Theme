@@ -14,6 +14,7 @@ const assets=path.join(root,'www/luci-static/hornet');
   // Origin is local, all data supplied by read-only LuCI doubles.
   await page.route('http://hornet.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en" data-darkmode="true"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><header><div id="cb-appearance"></div><span id="hname"></span> <span id="hmodel"></span></header><main id="host"></main></body></html>'}));
   await page.goto('http://hornet.test/');
+  await page.addStyleTag({path:path.join(assets,'luci.css')});
   await page.addStyleTag({path:path.join(assets,'hornet.css')});
   await page.addStyleTag({content:'body{font:14px system-ui;margin:0;padding:14px;color:var(--ht)}*{box-sizing:border-box}button,select{font:inherit}#host{max-width:1180px;margin:auto}'});
   await page.evaluate(()=>{window.Carbon={I18N:{ms:{}},t:x=>x,icon:()=>'',fmt:{duration:n=>n+' s'}}});
