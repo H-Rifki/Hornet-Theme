@@ -1,5 +1,18 @@
 # Hornet Theme
 
+## 1.0.0-r6 · 22 Disember 2026
+
+- Susunan Overview r5 kekal. Kad Download / Upload di atas menunjukkan WAN utama, kelajuan semasa dalam Mbps, jumlah setiap arah dan **Total usage** tanpa graf mini.
+- **Current Session** menggunakan kaunter peranti WAN sejak kaunter bermula atau ditetapkan semula. Pilihan Today, Yesterday, This Week, This Month dan Custom Date menggunakan rekod setempat yang terhad kepada bacaan semasa Overview aktif. Tempoh tanpa rekod dipaparkan sebagai —. Rekod ini tidak sesuai untuk pengiraan bil.
+- **Network traffic** mempunyai garisan melengkung emas dan turquoise, isian beransur pudar serta bacaan Mbps. Dua skala berasingan membolehkan kelajuan kecil dilihat. Bandingkan nombor Mbps untuk mengetahui perbezaan kelajuan.
+- Pilih **Auto**, **Manual**, **Multi-interface** sehingga empat graf atau **All WAN** untuk jumlah sambungan WAN yang dikesan. Peranti L3 sama dikira sekali. Semak nama sambungan yang dipaparkan jika menggunakan VPN atau konfigurasi tersuai.
+- Menu masa menawarkan 10s, **30s** (lalai), 1m, 5m dan 15m. Pelayar mengingati pilihan masa. Data dikemas kini setiap saat semasa halaman aktif, dengan tempoh graf berkembang mengikut data yang tersedia.
+- Footer halaman dan log masuk memaparkan **Powered by** diikuti nama, versi dan revisi firmware jika tersedia. Maklumat branch LuCI dibuang.
+
+[Panduan SSH](https://github.com/H-Rifki/Hornet-Theme#pemasangan-ssh) · [Rekod pembangunan](https://github.com/H-Rifki/Hornet-Theme/blob/main/DEVELOPMENT.md)
+
+APK tidak ditandatangani. Ujian menggunakan simulasi dalam Chromium. Pemasangan pada AW1000 sebenar belum disahkan.
+
 ## 1.0.0-r5 · 22 Disember 2026
 
 ### Apa yang baharu

@@ -184,18 +184,108 @@ function customize(apply,getInterfaces){
  spark()
 }
 const num=x=>Number(x.toFixed(2)).toLocaleString(lang,{maximumFractionDigits:2});
+const deviceOf=l=>l?.up?(l.l3_device||l.device):null;
+function uplinks(list){
+ const seen=new Set();
+ return list.filter(l=>{
+  const d=deviceOf(l);
+  if(!d||seen.has(d)||/^(lan|loopback|vpn|tailscale|tun|tap|wg|wireguard|zerotier|ipsec|openvpn|br-lan)/i.test(l.interface)||
+   /^(tun|tap|wg|tailscale|zt|br-lan|vpn|ipsec)/i.test(d)||/^(wireguard|openvpn|gre|6in4|6rd|dslite|map|464xlat)/i.test(l.proto))return false;
+  if(!/^(wan|wwan|cellular|modem|lte|5g|4g)/i.test(l.interface)&&!(l.route||[]).some(r=>+r.mask===0&&['0.0.0.0','::'].includes(r.target)))return false;
+  seen.add(d);return true
+ })
+}
+function selectBox(label,options,selected,fn){
+ const s=el('select','hn-select');s.setAttribute('aria-label',label);
+ for(const [v,name] of options){const o=el('option','',name);o.value=v;s.append(o)}
+ s.value=selected;s.onchange=()=>fn(s.value);return s
+}
+function amount(n){
+ if(!Number.isFinite(n)||n<0)return '—';
+ const i=Math.min(4,Math.floor(Math.log10(Math.max(n,1))/3));
+ return num(n/1000**i)+' '+['B','KB','MB','GB','TB'][i]
+}
+function dayKey(date){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')}
+function summary(card){
+ const head=el('div','hn-usage-head'),name=el('strong','','—'),sum=el('div','hn-sum'),result=el('strong','','—'),note=el('small','hn-note');
+ const date=el('input','hn-select');date.type='date';date.value=dayKey(new Date());date.setAttribute('aria-label','Custom Date');date.hidden=true;
+ const options=['Current Session','Today','Yesterday','This Week','This Month','Custom Date'];
+ const period=selectBox('Usage period',options.map(n=>[n,n]),options[0],render);
+ head.append(name,period);card.append(head,date);
+ const cells=['Download','Upload'].map((label,i)=>{
+  const cell=el('div',i?'h-up':'h-down'),title=el('div','hline'),rate=el('b','hvalue','—'),total=el('small','hhint','—');
+  title.append(icon('download'),el('strong','',t(label)));cell.append(title,rate,total);card.append(cell);return {rate,total}
+ });
+ sum.append(el('span','','Total usage'),result);card.append(sum,note);
+ let last,device,days={},key='',previous,dirty=false,flushed=0,failed=false;
+ function flush(){
+  if(!dirty)return;
+  try{localStorage.setItem(key,JSON.stringify(days));dirty=false;failed=false;flushed=Date.now()}catch{failed=true}
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+ window.addEventListener?.('pagehide',flush);
+ window.addEventListener?.('storage',e=>{
+  if(e.key!==key||!e.newValue)return;
+  try{const incoming=JSON.parse(e.newValue);for(const [k,v] of Object.entries(incoming)){
+   if(v.at>(days[k]?.at||0))days[k]=v
+  }}catch{}
+ });
+ function render(){
+  const index=options.indexOf(period.value),now=new Date(),today=dayKey(now);
+  date.hidden=index!==5;date.max=today;
+  let values=last?[last.rx,last.tx]:[];
+  if(index>0){
+   if(index===2)now.setDate(now.getDate()-1);
+   if(index===3)now.setDate(now.getDate()-(now.getDay()+6)%7);
+   if(index===4)now.setDate(1);
+   const start=index===5?date.value:dayKey(now),end=index===2||index===5?start:today;
+   const found=Object.entries(days).filter(([d,r])=>d>=start&&d<=end&&r.samples>0);
+   values=found.length?[0,1].map(i=>found.reduce((n,[,r])=>n+r.bytes[i],0)):[]
+  }
+  note.textContent=index?(values.length?'Partial history · observed in this browser':'No recorded data')+(failed?' · Storage unavailable':''):'';
+  cells.forEach(({rate,total},i)=>{
+   const v=i?last?.b:last?.a;
+   if(Number.isFinite(v))rate.replaceChildren(num(v),el('small','','Mbps'));else rate.textContent='—';
+   total.textContent='Total  '+amount(values[i])
+  });
+  result.textContent=amount(values[0]+values[1])
+ }
+ date.onchange=render;
+ return (link,m,now)=>{
+  const d=deviceOf(link);
+  name.textContent=d?link.interface.toUpperCase()+' ('+d+')':t('Unavailable');
+  if(device!==d){
+   flush();dirty=false;device=d;previous=null;days={};key='hornet.usage.1.'+d;
+   try{const saved=JSON.parse(localStorage.getItem(key)||'{}');
+    for(const [day,r] of Object.entries(saved))if(/^\d{4}-\d\d-\d\d$/.test(day)&&Array.isArray(r?.bytes)&&r.bytes.length===2&&r.bytes.every(Number.isFinite))days[day]=r
+   }catch{}
+  }
+  last=m;
+  if(m){
+   const day=dayKey(new Date(now));
+   let r=days[day];
+   if(!r){
+    r=days[day]={bytes:[0,0],samples:0,at:0};
+    for(const old of Object.keys(days).sort().slice(0,-366))delete days[old]
+   }
+   if(previous&&previous.day===day&&now>previous.now&&now-previous.now<4000&&m.rx>=previous.rx&&m.tx>=previous.tx){
+    if(r.at<=previous.now){r.bytes[0]+=m.rx-previous.rx;r.bytes[1]+=m.tx-previous.tx;r.samples++;r.at=now;dirty=true}
+    if(now-flushed>15000)flush()
+   }
+   previous={...m,now,day}
+  }else previous=null;
+  render()
+ }
+}
+
 function mount(host,p,{urls}){
+ let updateSummary;
  const grid=el('div','hgrid'),cards={},body={},stats={},icons={down:'download',up:'download',cpu:'pulse',clients:'laptop',connections:'link',uptime:'clock',wifiCount:'wifi',temperature:'pulse'};
  for(let k of keys){
   let card=cards[k]=el('section','hpanel h-'+k),head=el('div','hline');
   card.dataset.lightKey=k;
   if(k==='transfer'){
-   const totalLabels={ms:['Jumlah muat turun','Jumlah muat naik'],id:['Total unduh','Total unggah'],en:['Total download','Total upload']};
-   for(let [i,key] of ['down','up'].entries()){
-    let cell=el('div','h-'+key),title=el('div','hline');
-    title.append(icon('download'),el('strong','',totalLabels[lang]?.[i]||t(i?'Upload':'Download')));
-    stats[key]=el('b','hvalue','—');cell.append(title,stats[key],el('small','hhint','—'));card.append(cell)
-   }
+   updateSummary=summary(card);
    continue
   }
   head.append(el('strong','',t(titles[k])));body[k]=el('div','hbody');card.append(head,body[k]);
@@ -208,36 +298,102 @@ function mount(host,p,{urls}){
  const top=el('div','hoverview-head');top.append(el('h2','htitle',t('Overview')));host.append(top,grid,custom);document.body.classList.add('cb-has-dash');
  // A single poll loop serves all selected interfaces. Duplicate devices share one RPC.
  const series={}, trafficViews=[], chartData=new Map(), nets=new Map();
- let sec=30;try{const n=Number(localStorage.getItem('hornet.seconds'));if(Number.isInteger(n)&&n>=1&&n<=60)sec=n}catch{}
- let trafficGeneration=0, activeLayout=preset();
+ const periods=[10,30,60,300,900],modes=['Auto','Manual','Multi-interface','All WAN'];
+ let sec=30,mode='Auto',manual='',trafficGeneration=0,activeLayout=preset(),aggregate='',slots='';
+ try{
+  const n=Number(localStorage.getItem('hornet.seconds'));
+  if(periods.includes(n))sec=n;
+  manual=localStorage.getItem('hornet.manual')||'';
+  if(!isIface(manual))manual='';
+  const saved=localStorage.getItem('hornet.mode');
+  if(modes.includes(saved))mode=saved
+ }catch{}
+ const save=(k,v)=>{try{localStorage.setItem('hornet.'+k,v)}catch{}};
+ const period=selectBox('Graph duration',periods.map((v,i)=>[String(v),['10s','30s','1m','5m','15m'][i]]),String(sec),v=>{
+  sec=Number(v);save('seconds',v);trafficViews.forEach(drawChart)
+ });
+ cards.traffic.firstChild.append(period);
+ const tabs=el('div','hn-modes');
+ const buttons=modes.map(m=>{
+  const b=button(m,()=>{mode=m;save('mode',mode);makeTraffic()},'hn-tab');
+  tabs.append(b);return b
+ });
+ let interfaceList='';
  function makeTraffic(){
-  trafficGeneration++;trafficViews.length=0;body.traffic.replaceChildren();
-  for(const [i,selected] of activeLayout.traffic.entries()){
-   const panel=el('div','htraffic-graph'),head=el('div','hline'),label=el('strong','','—'),plot=el('div','hplot'),legend=el('div','hlegend');
-   const period=el('div','hstep'),value=el('output','',sec+' s'),less=button('⌄',()=>change(-1),'hstepbtn'),more=button('⌃',()=>change(1),'hstepbtn');
-   less.setAttribute('aria-label','−1 s');more.setAttribute('aria-label','+1 s');period.append(less,value,more);
-   head.append(label,period);legend.append(el('span','',t('Download')),el('span','',t('Upload')),el('span','','Mbps'));
-   panel.append(head,legend,plot);body.traffic.append(panel);
-   trafficViews.push({selected,label,plot,value,less,more,id:i,device:null})
+  const config=activeLayout.traffic.join(',');
+  if(slots!==config&&(slots||!localMode())){
+   mode=activeLayout.traffic.length===1&&config==='auto'?'Auto':'Multi-interface';
+   save('mode',mode)
   }
-  if(!trafficViews.length)body.traffic.append(el('small','hhint',t('Add live traffic')));
-  change(0)
+  slots=config;
+  trafficGeneration++;trafficViews.length=0;body.traffic.replaceChildren(tabs);
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(modes[i]===mode)));
+  const names=ifs.map(l=>l.interface).filter(n=>isIface(n)&&n!=='loopback');
+  interfaceList=names.join(',');
+  if(mode==='Manual'){
+   if(!manual)manual=wan(ifs)?.interface||names[0]||'';
+   if(manual&&!names.includes(manual))names.push(manual);
+   body.traffic.append(selectBox('Interface',names.map(n=>[n,n.toUpperCase()]),manual,v=>{manual=v;save('manual',v);makeTraffic()}))
+  }
+  if(mode==='Multi-interface')body.traffic.append(button('Edit interfaces',()=>{
+   custom.click();document.querySelector('.hoptions [data-name=traffic]')?.scrollIntoView({block:'center'})
+  },'hn-edit'));
+  const multi=activeLayout.traffic.length===1&&activeLayout.traffic[0]==='auto'&&ifs.length?['auto',...names.filter(n=>n!==wan(ifs)?.interface&&deviceOf(resolveInterface(n))&&deviceOf(resolveInterface(n))!==deviceOf(wan(ifs))).slice(0,3)]:activeLayout.traffic;
+  const selected=mode==='Multi-interface'?multi:[mode==='Manual'?manual:'auto'];
+  for(const [i,key] of selected.entries()){
+   const panel=el('div','htraffic-graph'),label=el('strong','hn-link','—'),plot=el('div','hplot'),legend=el('div','hlegend');
+   const down=el('span','','Download —'),up=el('span','','Upload —');
+   legend.append(down,up);const scale=el('small','hn-scale','Independent scales');panel.append(label,legend,plot,scale);body.traffic.append(panel);
+   trafficViews.push({selected:key,label,plot,scale,down,up,id:i,device:null})
+  }
+  if(!selected.length)body.traffic.append(el('small','hhint',t('Add live traffic')))
  }
- function change(delta){
-  sec=Math.min(60,Math.max(1,sec+delta));if(delta)try{localStorage.setItem('hornet.seconds',String(sec))}catch{}
-  trafficViews.forEach(v=>{v.less.disabled=sec===1;v.more.disabled=sec===60;v.value.textContent=sec+' s';drawChart(v)})
- }
+ function localMode(){try{return modes.includes(localStorage.getItem('hornet.mode'))}catch{return false}}
  function drawChart(v){
-  const history=chartData.get(v.device)||[],count=Math.min(12,sec),bins=Array.from({length:count},()=>[]),now=Date.now();
-  for(let [at,a,b] of history){let j=count-1-Math.floor((now-at)*count/(1000*sec));if(bins[j])bins[j].push([a,b])}
-  const avg=bins.map(g=>g.length?[0,1].map(i=>g.reduce((a,b)=>a+b[i],0)/g.length):null);
-  const top=Math.max(1,Math.ceil(Math.max(...avg.filter(Boolean).flat(),0)*1.1));let svg='',segments=[],line=[];
-  for(let j=0;j<5;j++){let y=10+40*j;svg+='<path stroke="currentColor" opacity=".12" d="M46 '+y+'h543"/><text x="40" y="'+(y+4)+'" text-anchor="end">'+num(top*(1-j/4))+'</text>'}
-  avg.forEach((a,j)=>{const x=46+543*(j+.5)/count;if(!a){if(line.length)segments.push(line);line=[];return}const h=a[0]*160/top,y=170-a[1]*160/top;svg+='<rect fill="#ffb736" x="'+(x-14)+'" width="28" rx="4" height="'+h+'" y="'+(170-h)+'"/><circle cx="'+x+'" cy="'+y+'" r="3" fill="#23daca"/>';line.push(x+','+y)});
-  if(line.length)segments.push(line);
-  const ticks=Math.min(6,sec);
-  for(let j=0;j<=ticks;j++){const n=Math.round(sec*j/ticks);svg+='<text x="'+(46+543*(1-n/sec))+'" y="191" text-anchor="middle">'+(n?'−'+n:'0')+'s</text>'}
-  v.plot.innerHTML='<svg viewBox="0 0 600 200" width="100%" role="img" aria-label="Traffic (Mbps)">'+svg+segments.map(p=>'<polyline points="'+p.join(' ')+'" fill="none" stroke="#23daca" stroke-width="3" stroke-linecap="round"/>').join('')+'</svg>';
+  const history=chartData.get(v.device)||[],now=Date.now();
+  // Expand the visible range as data arrives. Do not invent missing history.
+  const end=history[history.length-1]?.[0]||now;
+  const windowMs=Math.min(sec*1000,Math.max(1000,end-(history[0]?.[0]||end)));
+  const start=end-windowMs;
+  v.scale.textContent='Independent scales'+(windowMs<sec*1000?' · '+(history.length>1?Math.round(windowMs/1000):0)+'s / '+sec+'s':'');
+  const data=history.filter(row=>row[0]>=start&&now-row[0]<=sec*1000+1000);
+  const current=data[data.length-1];
+  [v.down,v.up].forEach((e,k)=>e.textContent=t(k?'Upload':'Download')+' '+(current?num(current[k+1])+' Mbps':'—'));
+  if(data.length<2){v.plot.textContent=current?'…':'—';return}
+  // Bin long windows by time and leave sampling gaps empty.
+  const groups=[];let group=[],prev=0;
+  for(const [at,a,b] of data){
+   if(at-prev>3500){group=[];groups.push(group)}
+   const bin=Math.floor((at-start)*150/windowMs),last=group[group.length-1];
+   if(last&&last.bin===bin){last.a+=a;last.b+=b;last.n++}
+   else group.push({bin,x:600*(at-start)/windowMs,a,b,n:1});
+   prev=at
+  }
+  let svg='';
+  for(const [k,color] of ['#ffc12b','#00dac5'].entries()){
+   const id='hnCurve'+v.id+'x'+k,get=r=>(k?r.b:r.a)/r.n;
+   const max=Math.max(.001,...groups.flat().map(get))*1.12,base=k?192:98;
+   svg+='<defs><linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".48"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs>';
+   for(const g of groups){
+    if(g.length<2)continue;
+    let path='',px,py;
+    for(const r of g){
+     const x=+r.x.toFixed(2),y=+(base-90*get(r)/max).toFixed(2),mid=(px+x)/2;
+     path+=path?' C'+mid+' '+py+' '+mid+' '+y+' '+x+' '+y:'M'+x+' '+y;
+     px=x;py=y
+    }
+    svg+='<path fill="url(#'+id+')" d="'+path+' V'+(base+7)+' H'+g[0].x+' Z"/><path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="3.5" stroke-linecap="round"/>'
+   }
+  }
+  v.plot.innerHTML='<svg viewBox="0 0 600 200" width="100%" role="img" aria-label="Download and upload, independent scales">'+svg+'</svg>';
+  v.plot.title='Independent scales · '+sec+' s';
+  if(windowMs===sec*1000&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+   v.plot.firstChild?.animate?.([{transform:'translateX('+Math.min(10,100/sec)+'%)'},{transform:'translateX(0)'}],{duration:980,easing:'linear'})
+ }
+ function record(d,now,a,b){
+  const history=chartData.get(d)||[];history.push([now,a,b]);
+  while(history.length>930||history[0]?.[0]<now-901000)history.shift();
+  chartData.set(d,history)
  }
  function resolveInterface(name){return name==='auto'?wan(ifs):ifs.find(x=>x.interface===name)}
  function metric(k,n,unit,precision=1){
@@ -246,12 +402,6 @@ function mount(host,p,{urls}){
   l.push([now,n]);while(l.length>1&&now-l[0][0]>600000)l.shift();
   let diff=n-l[0][1],time=Math.round((now-l[0][0])/1000);
   node.nextSibling.textContent=time?(diff>=0?'▲ +':'▼ ')+num(diff)+' '+unit:t('Live')
- }
- function total(k,bytes,speed){
-  let node=stats[k],scale=bytes>=1e12?12:bytes>=1e9?9:6;
-  if(Number.isFinite(bytes)&&bytes>=0)node.replaceChildren(num(bytes/10**scale),el('small','',({6:'MB',9:'GB',12:'TB'})[scale]));
-  else node.textContent='—';
-  node.nextSibling.textContent=Number.isFinite(speed)?(k==='down'?'↓ ':'↑ ')+num(speed)+' Mbps':'—'
  }
  function rows(k,data){
   const lines=data.map(([label,val,status])=>{
@@ -265,7 +415,8 @@ function mount(host,p,{urls}){
  every(60000,async()=>{board=await safe(p.board)||{};if(board.hostname)$("hname").textContent=board.hostname;if(board.model)$("hmodel").textContent=board.model;phone=await safe(p.phoneNumber)});
  every(10000,async()=>{
   const [list,radios,arp]=await Promise.all([safe(p.interfaces),safe(p.wireless),safe(p.neighbors)]);
-  ifs=list||network||[];let link=wan(ifs);dev=link?.l3_device||link?.device;
+  ifs=list||network||[];let link=wan(ifs);dev=deviceOf(link);
+  if((mode==='Manual'||mode==='Multi-interface')&&ifs.map(l=>l.interface).filter(n=>isIface(n)&&n!=='loopback').join(',')!==interfaceList)makeTraffic();
   rows('interfaces',ifs.filter(a=>a.interface!=='loopback').map(a=>[a.interface.toUpperCase(),a['ipv4-address']?.[0]?.address||a['ipv6-address']?.[0]?.address||a.proto,a.up===true]));
   let wifi=Object.values(radios||{}).flatMap(r=>(r.interfaces||[]).map(x=>[x.config?.ssid||x.iwinfo?.ssid||x.ifname,x.ifname,!!(r.up&&!x.config?.disabled)]));
   rows('wifi',wifi.length?wifi:[[t('Wireless'),t('Unavailable')]]);
@@ -281,7 +432,14 @@ function mount(host,p,{urls}){
   const generation=trafficGeneration,visible=!activeLayout.off.includes('traffic'),wanted=new Set();
   const showTransfer=!activeLayout.off.includes('transfer'),wanDev=showTransfer?dev:null;
   if(wanDev)wanted.add(wanDev);
+  const all=visible&&mode==='All WAN'?uplinks(ifs):[];
   if(visible)for(const v of trafficViews){
+   if(mode==='All WAN'){
+    const signature=all.map(deviceOf).sort().join(',');
+    if(signature!==aggregate){chartData.delete('@all');aggregate=signature}
+    v.device='@all';v.label.textContent=all.map(l=>l.interface.toUpperCase()).join(' + ')||t('Unavailable');
+    all.forEach(l=>wanted.add(deviceOf(l)));continue
+   }
    const link=resolveInterface(v.selected),d=link?.up?(link.l3_device||link.device):null;
    v.device=d||null;v.label.textContent=(v.selected==='auto'?t('Auto')+' · ':'')+(link?.interface?.toUpperCase()||v.selected.toUpperCase())+(d?' ('+d+')':' · '+t('Unavailable'));
    if(d)wanted.add(d)
@@ -295,13 +453,19 @@ function mount(host,p,{urls}){
    const rx=Number(net?.rx_bytes),tx=Number(net?.tx_bytes);
    if(net?.rx_bytes==null||net?.tx_bytes==null||!Number.isFinite(rx)||!Number.isFinite(tx)||rx<0||tx<0){nets.delete(d);chartData.delete(d);continue}
    const old=nets.get(d);let a,b;
-   if(old&&rx>=old.rx&&tx>=old.tx&&now>old.now){
+   if(old&&rx>=old.rx&&tx>=old.tx&&now>old.now&&now-old.now<4000){
     const rate=.008/(now-old.now);a=(rx-old.rx)*rate;b=(tx-old.tx)*rate;
-    const history=chartData.get(d)||[];history.push([now,a,b]);while(history.length>65||history[0]?.[0]<now-61000)history.shift();chartData.set(d,history)
+    record(d,now,a,b)
    }else chartData.delete(d);
    nets.set(d,{rx,tx,now});measured.set(d,{rx,tx,a,b});
   }
-  if(showTransfer){const m=wanDev===dev?measured.get(wanDev):null;total('down',m?.rx,m?.a);total('up',m?.tx,m?.b)}
+  if(all.length){
+   const samples=all.map(l=>measured.get(deviceOf(l)));
+   if(samples.every(m=>Number.isFinite(m?.a)&&Number.isFinite(m?.b)))
+    record('@all',now,...['a','b'].map(k=>samples.reduce((s,m)=>s+m[k],0)));
+   else chartData.delete('@all')
+  }
+  if(showTransfer)updateSummary(wan(ifs),wanDev===dev?measured.get(wanDev):null,now);
   if(visible)trafficViews.forEach(drawChart)
  });
  every(3000,async()=>{

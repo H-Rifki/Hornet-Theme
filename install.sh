@@ -1,5 +1,5 @@
 #!/bin/sh
-# Hornet Theme 1.0.0-r5 for OpenWrt LuCI. No firmware flashing.
+# Hornet Theme 1.0.0-r6 for OpenWrt LuCI. No firmware flashing.
 set -eu
 umask 077
 fail() { echo "$*" >&2; exit 1; }
@@ -16,17 +16,17 @@ if command -v apk >/dev/null && command -v opkg >/dev/null; then
  fail "Kedua-dua apk dan opkg ditemui. Semak firmware dahulu."
 elif command -v apk >/dev/null; then
  pm=apk
- file=luci-theme-hornet-1.0.0-r5.apk
+ file=luci-theme-hornet-1.0.0-r6.apk
 elif command -v opkg >/dev/null; then
  pm=opkg
- file=luci-theme-hornet_1.0.0-r5_all.ipk
+ file=luci-theme-hornet_1.0.0-r6_all.ipk
 else fail "Tiada apk atau opkg."; fi
 echo "Pakej $file. Tema sandaran $fallback."
 tmp=$(mktemp -d /tmp/hornet.XXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' INT TERM HUP
 pkg="$tmp/$file"
-base=https://github.com/H-Rifki/Hornet-Theme/releases/download/v1.0.0-r5
+base=https://github.com/H-Rifki/Hornet-Theme/releases/download/v1.0.0-r6
 download() {
  if command -v curl >/dev/null; then
   if curl -fsSL --proto '=https' --retry 3 --connect-timeout 15 --max-time 180 -o "$tmp/$1" "$base/$1"; then return 0; fi
@@ -35,7 +35,7 @@ download() {
 }
 case "${1:-online}" in
  local) cp "$(dirname "$0")/$file" "$pkg"; cp "$(dirname "$0")/SHA256SUMS" "$tmp/SHA256SUMS" ;;
- online) download SHA256SUMS && download "$file" || fail "Gagal memuat turun keluaran r5." ;;
+ online) download SHA256SUMS && download "$file" || fail "Gagal memuat turun keluaran r6." ;;
  *) fail "Gunakan sh install.sh atau sh install.sh local" ;;
 esac
 hash=$(awk -v name="$file" '$2==name {print $1}' "$tmp/SHA256SUMS")
@@ -56,11 +56,11 @@ else
  opkg install "$pkg" || restore
  opkg status luci-theme-hornet | grep -q '^Status: .* installed$' || restore
 fi
-[ "$(cat /usr/share/hornet/version)" = 1.0.0-r5 ] || restore
+[ "$(cat /usr/share/hornet/version)" = 1.0.0-r6 ] || restore
 for f in /usr/share/ucode/luci/template/themes/hornet/header.ut /www/luci-static/resources/menu-hornet.js /www/luci-static/hornet/hornet.css /www/luci-static/hornet/hornet.js; do
  [ -s "$f" ] || restore
 done
 uci set luci.main.mediaurlbase=/luci-static/hornet && uci commit luci || restore
 rm -f /tmp/luci-indexcache /tmp/luci-indexcache.*
 /etc/init.d/rpcd restart || restore
-echo "Hornet Theme 1.0.0-r5 aktif. Muat semula LuCI."
+echo "Hornet Theme 1.0.0-r6 aktif. Muat semula LuCI."

@@ -299,3 +299,29 @@ body :is(.cb-login-card,.cb-login-brand .hb,.modal,.cbi-filebrowser,.dashboard-w
 .hn-settings .hn-actions{margin-inline:-16px;padding-inline:16px}
 .hn-settings .hn-colors{gap:4px}
 .hcustom-modal .hopt button.hswitch{display:block;min-width:41px;padding:2px;line-height:1}
+/* r6: keep the transfer summary independent of chart selection. */
+.h-transfer .hn-usage-head,.h-transfer .hn-sum,.h-transfer .hn-note,.h-transfer input.hn-select{grid-column:1/-1}
+.hn-usage-head,.hn-sum{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hn-usage-head{border-bottom:1px solid var(--he);padding-bottom:12px;margin-bottom:14px;font-size:14px;overflow-wrap:anywhere}
+.hn-sum{border-top:1px solid var(--he);padding-top:12px;margin-top:14px}
+.hn-sum strong{font-size:19px}
+.h-transfer .h-down,.h-transfer .h-up{min-width:0}
+.h-transfer .hvalue{letter-spacing:-.4px;font-size:clamp(21px,5.8vw,32px)}
+.h-transfer .hvalue small{font-size:13px}
+.h-transfer .h-down :is(.hic,.hvalue),.hlegend span:first-child,.hlegend span:first-child:before{color:var(--hn-down)}
+.h-transfer .h-up :is(.hic,.hvalue),.hlegend span:nth-child(2),.hlegend span:nth-child(2):before{color:var(--hn-up)}
+.h-transfer .h-up .hic{background:#00dac51c}
+.hpanel{--hn-down:#935200;--hn-up:#006960}
+:root[data-darkmode=true] .hpanel{--hn-down:#ffca41;--hn-up:#15e5ce}
+.hn-note,.hn-scale{display:block;margin-top:7px;color:var(--hi);font-size:12px}
+.hn-note:empty,.h-transfer input[hidden]{display:none!important}
+#maincontent .hpanel .hn-select,.hpanel .hn-select{font-size:13px;width:auto;max-width:100%;border-radius:12px;background-color:var(--hb);color:var(--ht);border:1px solid var(--he);padding:7px 23px 7px 9px;min-height:36px;margin:0}
+.hn-modes{display:flex;flex-wrap:wrap;gap:3px;background:var(--hb);border:1px solid var(--he);padding:3px;border-radius:13px;margin:10px 0}
+.hn-modes .hn-tab,.h-traffic .hn-edit{color:var(--ht);font:600 12px system-ui;background:none;min-width:0;border:0;box-shadow:none;padding:9px 5px;margin:0;flex:1 1 auto;border-radius:10px;cursor:pointer}
+.h-traffic .hn-edit{color:var(--ha);text-decoration:underline}
+.hn-modes .hn-tab[aria-pressed=true]{background:var(--accent,#ffb020);color:var(--ink,#111)}
+.hn-link{display:block;overflow-wrap:anywhere;margin-bottom:10px}
+.hplot{overflow:hidden;min-height:40px;text-align:center}
+.hlegend{flex-wrap:wrap;gap:5px;font-weight:600}
+.hn-scale{text-align:center}
+@media(max-width:380px){.hn-modes .hn-tab{flex:1 1 45%}.h-transfer .hhint{font-size:12px}.h-transfer .hvalue small{font-size:11px}.h-transfer .h-up{padding-left:7px}.h-transfer .h-down{padding-right:5px}}

@@ -17,7 +17,7 @@
 	   We keep LuCI's own login form (so auth plugins keep working) and
 	   only switch to a centered card layout. */
 	const is_login = (duser != null);
-	const carbon_version='1.0.0-r5';
+	const carbon_version='1.0.0-r6';
  const carbon_logo='/luci-static/hornet/hornet.png';
  const chosen_lang = ubus.call('uci', 'get', { config: 'luci', section: 'main', option: 'hornet_ui_lang' })?.value;
  const carbon_lang = match(chosen_lang ?? '', /^(en|ms|id|zh-cn|zh-tw|ja|ko|vi|de|es|fr|it|pt-br|ru|tr|th|ar|fil|hi|bn|fa|nl|pl)$/) ? chosen_lang : 'en';

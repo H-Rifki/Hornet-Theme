@@ -8,7 +8,7 @@
 	{% if (is_login): %}
 			</div>
 			<p class="cb-login-foot">
-				Powered by {{ version.luciname }} ({{ version.luciversion }}) · {{ version.distname }} {{ version.distversion }}{% if (version.distrevision): %} ({{ version.distrevision }}){% endif %}
+				Powered by {{ version.distname }} {{ version.distversion }}{% if (version.distrevision): %} ({{ version.distrevision }}){% endif %}
 			</p>
 		</div>
 	{% elif (!blank_page): %}
@@ -16,8 +16,6 @@
 				<footer class="cb-footer">
 					<span>
 						Powered by
-						<a href="https://github.com/openwrt/luci" target="_blank" rel="noreferrer">{{ version.luciname }} ({{ version.luciversion }})</a>
-						·
 						<a href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">{{ version.distname }} {{ version.distversion }}{% if (version.distrevision): %} ({{ version.distrevision }}){% endif %}</a>
 					</span>
 				</footer>

@@ -1,8 +1,8 @@
-name: Hornet Theme 1.0.0-r5
+name: Hornet Theme 1.0.0-r6
 on:
   push:
-    branches: [dev/theme-r5, main]
-    paths: ['dashboard-src/**','tests/**','scripts/**','.github/workflows/theme-r5.yml','CHANGELOG.md']
+    branches: [dev/theme-r6, main]
+    paths: ['dashboard-src/**','tests/**','scripts/**','.github/workflows/theme-r6.yml','CHANGELOG.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,7 @@ jobs:
           python3 -m json.tool dashboard-src/usr/share/rpcd/acl.d/luci-theme-hornet.json >/dev/null
           python3 scripts/build-dashboard.py
           sh -n install.sh
+          python3 tests/installer.py
           sha256sum -c SHA256SUMS
           sh -n candidate/control/postinst
           sh -n candidate/control/prerm
@@ -38,7 +39,7 @@ jobs:
       - name: Keep test artifacts (not a release)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: hornet-theme-r5
+          name: hornet-theme-r6
           path: |
             candidate/*.ipk
             candidate/*.apk
@@ -59,14 +60,14 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: hornet-theme-r5
+          name: hornet-theme-r6
           path: dist
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v1.0.0-r5 >/dev/null 2>&1; then exit 0; fi
+          if gh release view v1.0.0-r6 >/dev/null 2>&1; then exit 0; fi
           cd dist
           sha256sum -c SHA256SUMS
-          sed '/^## 1.0.0-r4/,$d' ../CHANGELOG.md > notes.md
-          gh release create v1.0.0-r5 --target "$GITHUB_SHA" --title "Hornet Theme 1.0.0-r5" --notes-file notes.md *.ipk *.apk SHA256SUMS ../install.sh
+          sed '/^## 1.0.0-r5/,$d' ../CHANGELOG.md > notes.md
+          gh release create v1.0.0-r6 --target "$GITHUB_SHA" --title "Hornet Theme 1.0.0-r6" --notes-file notes.md *.ipk *.apk SHA256SUMS ../install.sh
