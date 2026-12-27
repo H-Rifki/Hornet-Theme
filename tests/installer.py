@@ -5,7 +5,7 @@ for pm in ['apk','opkg']:
  with TemporaryDirectory() as td:
   t=Path(td)
   for name in ['etc/openwrt_release','usr/share/ucode/luci/template/themes/bootstrap/header.ut','usr/share/ucode/luci/template/themes/hornet/header.ut','www/luci-static/resources/menu-hornet.js','www/luci-static/hornet/hornet.css','www/luci-static/hornet/hornet.js','usr/share/hornet/version']:
-   f=t/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text('1.0.3')
+   f=t/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text('1.0.4')
   (t/'www/luci-static/bootstrap').mkdir()
   (t/'tmp').mkdir()
   def script(name,body):
@@ -14,7 +14,7 @@ for pm in ['apk','opkg']:
   script('uci','case "$*" in *"get luci.main.mediaurlbase") echo /luci-static/bootstrap;; esac')
   script('etc/init.d/rpcd','exit 0')
   script(pm,'echo "$*" >> calls; echo "Status: install ok installed"')
-  name='luci-theme-hornet-1.0.3.apk' if pm=='apk' else 'luci-theme-hornet_1.0.3_all.ipk'
+  name='luci-theme-hornet-1.0.4.apk' if pm=='apk' else 'luci-theme-hornet_1.0.4_all.ipk'
   (t/name).write_bytes(b'mock')
   (t/'SHA256SUMS').write_text(hashlib.sha256(b'mock').hexdigest()+'  '+name+'\n')
   src=Path('install.sh').read_text()

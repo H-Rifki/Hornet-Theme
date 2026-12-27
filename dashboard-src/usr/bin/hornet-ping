@@ -1,0 +1,6 @@
+#!/bin/sh
+# No caller-controlled arguments. Run only while Overview is visible.
+[ "$#" -eq 0 ] || exit 2
+export LC_ALL=C
+printf "ping="; ping -c 1 -W 2 1.1.1.1 2>/dev/null | sed -n 's/.*time[=<] *\([0-9.]*\) *ms.*/\1/p'
+printf "\n"

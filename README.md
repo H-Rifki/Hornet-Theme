@@ -1,8 +1,21 @@
-# Hornet Theme V1.0.3
+# Hornet Theme V1.0.4
 
 Tema LuCI untuk OpenWrt dengan paparan penggunaan WAN, suhu penghala dan ruang storan.
 
-**[Video simulasi V1.0.1](https://github.com/H-Rifki/Hornet-Theme/raw/V1.0.3/docs/V1.0.1/Hornet-Preview.mp4)** · [8 gambar HD](docs/V1.0.1/Hornet-8-Paparan.zip) · [Muat turun V1.0.3](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.3) · [Pemasangan SSH](#pemasangan-ssh)
+**[Video simulasi V1.0.1](https://github.com/H-Rifki/Hornet-Theme/raw/V1.0.4/docs/V1.0.1/Hornet-Preview.mp4)** · [8 gambar HD](docs/V1.0.1/Hornet-8-Paparan.zip) · [Muat turun V1.0.4](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.4) · [Pemasangan SSH](#pemasangan-ssh)
+
+## Live Ping dan bar isyarat · V1.0.4
+
+| Overview | Performance OFF | Performance ON |
+|---|---|---|
+| Ping ke 1.1.1.1 | 1 saat | 1 saat |
+| Isyarat dan jenis rangkaian | 3 saat | 3 saat |
+| Warna dinamik | Aktif | Aktif |
+| Animasi denyutan | Ikut tetapan gerakan | Mati |
+
+Semakan berhenti apabila tab tersembunyi dan bersambung apabila dibuka semula. Jika permintaan terdahulu masih berjalan, semakan yang sama dilangkau. Sumber modem mungkin mengemas kini data lebih perlahan.
+
+Ping menggunakan hijau mint (0–30 ms), hijau muda (31–60 ms), kuning (61–100 ms), jingga (101–150 ms) dan merah (>150 ms). Timeout bermaksud tiada balasan ping. Bar kelabu menandakan tiada bacaan sah. Label 3G, 4G, 4G+, 4G+5G, 5G atau 5G SA bergantung pada maklumat modem.
 
 ## Performance Mode · V1.0.3
 
@@ -24,11 +37,11 @@ Pilih ikon palet → Performance mode → Save. OFF mengembalikan pilihan visual
 
 ![Ikon pengguna, mangga dan butang paparan kata laluan](docs/V1.0.3/login-fields.png)
 
-## Overview V1.0.2
+## Pratonton Overview V1.0.4
 
 | 4G • LTE | 4G+5G • NSA | 5G • SA |
 |---|---|---|
-| ![LTE](docs/V1.0.2/lte.png) | ![NSA](docs/V1.0.2/nsa.png) | ![SA](docs/V1.0.2/sa.png) |
+| ![LTE](docs/V1.0.4/lte.png) | ![NSA](docs/V1.0.4/nsa.png) | ![SA](docs/V1.0.4/sa.png) |
 
 Simulasi bar isyarat dan ping. Label mengikut sambungan aktif, bukan senarai band pilihan. Bar menggunakan RSRP LTE bagi NSA jika tersedia. Tiada bacaan dipaparkan sebagai —. Tema tidak mengubah band atau mod modem.
 
@@ -52,7 +65,7 @@ Galeri dan video V1.0.1 di atas ialah simulasi reka bentuk. Nilai, ikon dan susu
 - **Router Status** menggabungkan CPU, memori dan suhu. Warna amaran bermula pada 80% atau 75°C dan kritikal pada 95% atau 85°C. Ini panduan visual tema. Had sebenar bergantung pada perkakasan.
 - **Storage** menunjukkan baki dan bar penggunaan sistem serta fail sementara. Bacaan yang tiada ditandakan sebagai tidak tersedia.
 - **Quick actions** membuka halaman Backup dan Reboot jika tersedia, serta tetapan tema. Pengesahan kekal di LuCI.
-- **Ping** menghantar satu paket ke 1.1.1.1 setiap 15 saat semasa Overview aktif. Sumber isyarat yang disokong ialah telstra-cell status, sampel semasa aw1000-leds atau uqmi melalui network.wwan.device. Matikan Ping 1.1.1.1 / QMI untuk menghentikan semakan ini. Status Online berdasarkan antara muka WAN.
+- **Ping** menghantar satu paket ke 1.1.1.1 setiap 1 saat semasa Overview aktif. Sumber isyarat yang disokong ialah telstra-cell status, sampel semasa aw1000-leds atau uqmi melalui network.wwan.device. Matikan Ping 1.1.1.1 / QMI untuk menghentikan semakan ini. Status Online berdasarkan antara muka WAN.
 - Latar sarang lebah, ketelusan logo dan animasi boleh dilaras. Download / Upload lebih padat dan graf sehingga empat antara muka dikekalkan.
 
 ## Tetapan tema
@@ -64,7 +77,7 @@ Galeri dan video V1.0.1 di atas ialah simulasi reka bentuk. Nilai, ikon dan susu
 
 ## Pemasangan SSH
 
-Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootstrap dan akses Internet. Simpan perubahan LuCI sebelum memasang. Pastikan sesi SSH kekal terbuka sehingga LuCI boleh dimuat semula. Pemasang memilih IPK atau APK, menyemak SHA-256 pakej daripada keluaran V1.0.3, mengaktifkan Hornet dan memulakan semula rpcd. APK tidak ditandatangani dan dipasang dengan --allow-untrusted. Jalankan hanya jika anda mempercayai sumber ini.
+Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootstrap dan akses Internet. Simpan perubahan LuCI sebelum memasang. Pastikan sesi SSH kekal terbuka sehingga LuCI boleh dimuat semula. Pemasang memilih IPK atau APK, menyemak SHA-256 pakej daripada keluaran V1.0.4, mengaktifkan Hornet dan memulakan semula rpcd. APK tidak ditandatangani dan dipasang dengan --allow-untrusted. Jalankan hanya jika anda mempercayai sumber ini.
 
 ```sh
 (
@@ -72,18 +85,18 @@ Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootst
   umask 077
   f=$(mktemp /tmp/hornet-install.XXXXXX)
   trap 'rm -f "$f"' EXIT
-  url=https://github.com/H-Rifki/Hornet-Theme/releases/download/V1.0.3/install.sh
+  url=https://github.com/H-Rifki/Hornet-Theme/releases/download/V1.0.4/install.sh
   if ! command -v curl >/dev/null || ! curl -fsSL --proto '=https' --retry 3 --connect-timeout 15 --max-time 180 -o "$f" "$url"; then
     wget -T 30 -O "$f" "$url"
   fi
-  printf '%s  %s\n' 'e321bb16272e6133db92ddc10b296fb1e25cc4825550782069e590c0a3f635d8' "$f" | sha256sum -c -
+  printf '%s  %s\n' 'faeea1ad03e5b8260ed59aef4111e1009eae6cfe55923b5243d1718eee1029f9' "$f" | sha256sum -c -
   sh "$f"
 )
 ```
 
-Jika berjaya, terminal memaparkan **Hornet Theme V1.0.3 aktif**. Muat semula LuCI. Jika GitHub timeout, muat turun install.sh, SHA256SUMS dan pakej yang sepadan daripada [keluaran V1.0.3](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.3), pindahkan ke direktori yang sama di modem dan jalankan `sh install.sh local`. Kemas kini indeks pengurus pakej masih memerlukan akses ke repositori firmware.
+Jika berjaya, terminal memaparkan **Hornet Theme V1.0.4 aktif**. Muat semula LuCI. Jika GitHub timeout, muat turun install.sh, SHA256SUMS dan pakej yang sepadan daripada [keluaran V1.0.4](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.4), pindahkan ke direktori yang sama di modem dan jalankan `sh install.sh local`. Kemas kini indeks pengurus pakej masih memerlukan akses ke repositori firmware.
 
-Gunakan aset daripada Releases. Pakej lama di akar repo ialah bahan binaan. Pakej V1.0.3 memerlukan LuCI ucode dan belum diuji pada modem fizikal. Jangan pasang pada LuCI lama berasaskan Lua sahaja.
+Gunakan aset daripada Releases. Pakej lama di akar repo ialah bahan binaan. Pakej V1.0.4 memerlukan LuCI ucode dan belum diuji pada modem fizikal. Jangan pasang pada LuCI lama berasaskan Lua sahaja.
 
 ## Pemulihan Bootstrap
 

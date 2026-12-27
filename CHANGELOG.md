@@ -1,5 +1,12 @@
 # Hornet Theme
 
+## V1.0.4
+
+- Live Ping setiap 1 saat, bar isyarat dan rangkaian setiap 3 saat semasa Overview kelihatan. Sela sama untuk Performance ON dan OFF.
+- Lima bar dan warna dinamik mengikut kualiti isyarat dan ping. Performance ON mematikan animasi denyutan.
+- Bacaan ping dan modem berjalan berasingan. Permintaan yang belum selesai tidak diulang.
+- Tetapan Ping 1.1.1.1 / QMI kekal tersedia. Paparan bergantung pada data modem. Ujian simulasi sahaja.
+
 ## V1.0.3
 
 - Performance Mode hanya mengawal kesan visual. Jadual ON/OFF dalam Theme Settings menunjukkan empat kesan dan menyerlahkan pilihan semasa.

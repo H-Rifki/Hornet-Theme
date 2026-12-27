@@ -2,8 +2,6 @@
 # No caller-controlled arguments. Run only while Overview is visible.
 [ "$#" -eq 0 ] || exit 2
 export LC_ALL=C
-printf "ping="; ping -c 1 -W 2 1.1.1.1 2>/dev/null | sed -n 's/.*time[=<] *\([0-9.]*\) *ms.*/\1/p'
-printf "\n"
 # Use the latest serving-cell report only. Never expose the full modem response.
 if [ -x /usr/libexec/rpcd/telstra-cell ] && command -v timeout >/dev/null; then
  data=$(timeout 6 ubus call telstra-cell status 2>/dev/null)
@@ -13,8 +11,15 @@ if [ -x /usr/libexec/rpcd/telstra-cell ] && command -v timeout >/dev/null; then
   nr=$(printf '%s' "$data" | jsonfilter -q -e '@.nr.rsrp')
   case "$tech" in
    *NSA*|*4G*5G*) kind=NSA ;;
-   4G*) kind=LTE ;;
-   5G*) kind=SA ;;
+   4G+*|LTE-A*|LTE+*) kind=LTE-A ;;
+   4G*|LTE*) kind=LTE ;;
+   5G*SA*|SA) kind=SA ;;
+   5G*) kind=5G ;;
+   3G*|WCDMA*|UMTS*|HSPA*)
+    rscp=$(printf '%s' "$data" | jsonfilter -q -e '@.wcdma.rscp')
+    rssi=$(printf '%s' "$data" | jsonfilter -q -e '@.wcdma.rssi')
+    printf '{"type":"3G","rscp":"%s","rssi":"%s"}\n' "$rscp" "$rssi"
+    exit 0 ;;
    *) exit 0 ;;
   esac
   printf '{"type":"%s","lte_rsrp":"%s","nr5g_rsrp":"%s"}\n' "$kind" "$lte" "$nr"

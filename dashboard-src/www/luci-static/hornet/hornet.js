@@ -471,31 +471,59 @@ function mount(host,p,{urls}){
  const link=el('small','hn-ping');
  top.append(link);
  // Use current serving cells, never the configured band list.
+ const bars=el('span','hn-bars'),tech=el('b','','—'),latency=el('span','hn-latency');
+ const pulse=el('span','hn-pulse'),reading=el('span','','Ping —');
+ latency.append(pulse,reading);
+ for(let i=0;i<5;i++)bars.append(el('i'));
+ bars.setAttribute('role','img');
  function showLink(raw){
-  const ping=/^ping=([0-9.]+)/.exec(raw||'');
   let mode='',power=null;
   const db=v=>v!=null&&v!==''&&+v>=-156&&+v<=-20?+v:null;
   try{
    const s=JSON.parse(raw.slice(raw.indexOf('{')));
    const kind=String(s.type||'').toLowerCase().replace(/[ _-]/g,'');
    const lte=db(s.lte?.rsrp??s.lte_rsrp),nr=db(s.nr?.rsrp??s.nr5g?.rsrp??s.nr5g_rsrp);
-   if(/^(sa|nr5gsa|5gsa|nrsa)$/.test(kind))mode='5G';
+   if(/^(sa|nr5gsa|5gsa|nrsa)$/.test(kind))mode='5G SA';
    else if(/^(nsa|nr5gnsa|5gnsa|nrnsa|4g\+5g)$/.test(kind)||lte!=null&&nr!=null)mode='4G+5G';
-   else if(/^(lte|ltea|4g|4g\+)$/.test(kind)||lte!=null)mode='4G';
+   else if(/^(ltea|lte\+|4g\+)$/.test(kind))mode='4G+';
+   else if(/^(3g|wcdma|umts|hspa\+?|hsdpa|hsupa)$/.test(kind))mode='3G';
+   else if(/^(lte|4g)$/.test(kind)||lte!=null)mode='4G';
    else if(/^(nr5g|5g|nr)$/.test(kind)||nr!=null)mode='5G';
-   power=(mode==='5G'?nr:lte??nr)??db(s.rsrp);
+   power=mode==='3G'?db(s.rscp)??db(s.rssi):(mode.startsWith('5G')?nr:lte??nr)??db(s.rsrp);
   }catch{}
-  const bars=el('span','hn-bars');
-  const count=!mode||power==null?0:1+[-115,-105,-95,-85].filter(v=>power>=v).length;
-  for(let i=0;i<5;i++)bars.append(el('i',i<count?'lit':''));
+  const thresholds=mode==='3G'?[-105,-95,-85,-75]:[-115,-105,-95,-85];
+  const count=!mode||power==null?0:1+thresholds.filter(v=>power>=v).length;
+  Array.from(bars.children).forEach((bar,i)=>bar.classList.toggle('lit',i<count));
+  bars.dataset.level=count;
   bars.title=count?power+' dBm · '+count+'/5':t('Unavailable');
-  bars.setAttribute('role','img');bars.setAttribute('aria-label',bars.title);
-  link.replaceChildren(bars,el('b','',mode||'—'),el('span','','Ping '+(ping?Math.round(+ping[1])+' ms':'—')))
+  bars.setAttribute('aria-label',bars.title);
+  tech.textContent=mode||'—';
+  tech.dataset.network=mode;
  }
- every(15000,async()=>{
-  if(!p.link||!preferences.probe){link.replaceChildren();return}
-  showLink(await safe(p.link))
- });
+ function showPing(raw){
+  const match=/^ping=(\d+(?:\.\d+)?)/.exec(raw||'');
+  const ms=match?Math.round(+match[1]):null;
+  latency.dataset.level=ms===null?0:ms<=30?5:ms<=60?4:ms<=100?3:ms<=150?2:1;
+  reading.textContent=match?'Ping '+ms+' ms':/^ping=\s*$/.test(raw||'')?'Timeout':'Ping —';
+ }
+ function syncProbe(){
+  if(!preferences.probe){link.replaceChildren();return}
+  if(!link.firstChild){
+   showLink(null);showPing(null);link.append(bars,tech,latency)
+  }
+ }
+ syncProbe();
+ document.addEventListener('hornet-probe',syncProbe);
+ // Each timer has its own in-flight guard. Skip missed ticks instead of queuing requests.
+ function monitor(ms,read,show){
+  every(ms,async()=>{
+   if(!read||!preferences.probe||!link.isConnected)return;
+   const sample=await safe(read);
+   if(preferences.probe&&!document.hidden)show(sample)
+  })
+ }
+ monitor(1000,p.ping,showPing);
+ monitor(3000,p.link,showLink);
  for(const [name,url] of [['Backup',urls.backup],['Reboot',urls.reboot]]){
   if(!url)continue;
   const a=el('a','hbtn',t(name));a.href=url;body.quick.append(a)
@@ -589,6 +617,7 @@ function spark(){
 }
 function paint(p){
  preferences=p;
+ document.dispatchEvent(new Event("hornet-probe"));
  const s=document.documentElement.style;
  const rgb=p.accent.slice(1).match(/../g).map(v=>parseInt(v,16));
  document.documentElement.dataset.performance=String(p.performance);
@@ -598,7 +627,7 @@ function paint(p){
  s.setProperty('--accent',p.accent);
  s.setProperty('--ink',rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>142?'#111':'#fff');
  s.setProperty('--panel-alpha',String(p.glass?1-p.transparency/100:1));
- s.setProperty('--wall',p.background?'url("'+p.background+'")':'url(/luci-static/hornet/hornet.png?v=1.0.3)');
+ s.setProperty('--wall',p.background?'url("'+p.background+'")':'url(/luci-static/hornet/hornet.png?v=1.0.4)');
  s.setProperty('--sweep',p.lights.on?'repeating-conic-gradient(from var(--hn-angle),transparent 0deg,'+p.lights.color+' 8deg,transparent 16deg '+360/p.lights.count+'deg)':'none');
  s.setProperty('--period',13/p.lights.speed+'s');
  spark()
