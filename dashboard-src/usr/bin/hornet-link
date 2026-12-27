@@ -4,6 +4,31 @@
 export LC_ALL=C
 printf "ping="; ping -c 1 -W 2 1.1.1.1 2>/dev/null | sed -n 's/.*time[=<] *\([0-9.]*\) *ms.*/\1/p'
 printf "\n"
+# Use the latest serving-cell report only. Never expose the full modem response.
+if [ -x /usr/libexec/rpcd/telstra-cell ] && command -v timeout >/dev/null; then
+ data=$(timeout 6 ubus call telstra-cell status 2>/dev/null)
+ if [ -n "$data" ]; then
+  tech=$(printf '%s' "$data" | jsonfilter -q -e '@.network.tech')
+  lte=$(printf '%s' "$data" | jsonfilter -q -e '@.lte.rsrp')
+  nr=$(printf '%s' "$data" | jsonfilter -q -e '@.nr.rsrp')
+  case "$tech" in
+   *NSA*|*4G*5G*) kind=NSA ;;
+   4G*) kind=LTE ;;
+   5G*) kind=SA ;;
+   *) exit 0 ;;
+  esac
+  printf '{"type":"%s","lte_rsrp":"%s","nr5g_rsrp":"%s"}\n' "$kind" "$lte" "$nr"
+  exit 0
+ fi
+fi
+history=/tmp/aw1000-status/history
+if [ -f "$history" ]; then
+ report=$(tail -n 1 "$history" | awk -v now="$(date +%s)" '
+  $1<=now && now-$1<=45 && $2~/^(LTE|SA|NSA|-)$/ {
+   printf "{\"type\":\"%s\",\"lte_rsrp\":%d,\"nr5g_rsrp\":%d}",$2,$3,$4
+  }')
+ if [ -n "$report" ]; then echo "$report"; exit 0; fi
+fi
 dev=$(uci -q get network.wwan.device)
 case "$dev" in
  /dev/cdc-wdm[0-9]|/dev/cdc-wdm[0-9][0-9])

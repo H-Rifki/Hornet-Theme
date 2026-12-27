@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Repackage the repository's checksum-pinned r3 IPK, overlay only reviewed V1.0.1 source."""
+"""Repackage the repository's checksum-pinned r3 IPK, overlay only reviewed V1.0.2 source."""
 import argparse, gzip, hashlib, io, os, shutil, tarfile
 from pathlib import Path
-VERSION = '1.0.1'
+VERSION = '1.0.2'
 OLD_HASH = '86adba6ca22416a126b04a38353015179d86af3d37f023328c7fad4f2388bee4'
 REPO = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser()

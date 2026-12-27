@@ -55,15 +55,15 @@ function nav(p,model){
   day=new Intl.DateTimeFormat(lang,{timeZone:zone,weekday:'short',day:'numeric',month:'short'});clock()
  });setInterval(clock,1000);spark()
 }
-const titles={health:'Router Status',storage:'Storage',quick:'Quick actions',transfer:'Download / Upload',system:'System information',clients:'Connected devices',cpu:'CPU load',connections:'Connections',uptime:'Uptime',wifiCount:'Wi-Fi',temperature:'Temperature',traffic:'Network traffic',ram:'Memory',topology:'Network topology',discovered:'Discovered devices',interfaces:'Interfaces',wifi:'Wireless'};
+const titles={health:'Router Status',storage:'Storage',quick:'Quick actions',transfer:'Download / Upload',system:'System information',connections:'Connections',uptime:'Uptime',wifiCount:'Wi-Fi',traffic:'Network traffic',topology:'Network topology',discovered:'Discovered devices',interfaces:'Interfaces',wifi:'Wireless'};
 const groups=[['Overview','transfer','system'],['Statistics','clients','cpu','connections','uptime','wifiCount','temperature'],['Monitoring','traffic','ram'],['Details','topology','discovered','interfaces','wifi']];
 const legacyKeys=groups.flatMap(g=>g.slice(1));
-const keys=['transfer','system','health','storage','interfaces','clients','cpu','traffic','ram','wifi','connections','uptime','wifiCount','temperature','topology','discovered','quick'],store='hornet.layout.2',oldStore='hornet.layout.1';
+const keys=['transfer','system','health','storage','interfaces','traffic','wifi','connections','uptime','wifiCount','topology','discovered','quick'],store='hornet.layout.2',oldStore='hornet.layout.1';
 const oldDefault=['transfer','clients','cpu','traffic','ram','system','interfaces','wifi'];
-const optional=['connections','uptime','wifiCount','temperature','topology','discovered'];
+const optional=['connections','uptime','wifiCount','topology','discovered'];
 const isIface=x=>typeof x==='string'&&/^[a-zA-Z0-9_.:@-]{1,64}$/.test(x);
 function preset(name='Default'){
- const off=name==='Home Wi-Fi'?['connections','topology']:name==='Multi-WAN'?['wifiCount','temperature','discovered','wifi','topology']:optional.slice();
+ const off=name==='Home Wi-Fi'?['connections','topology']:name==='Multi-WAN'?['wifiCount','discovered','wifi','topology']:optional.slice();
  return {order:keys.slice(),off,traffic:name==='Multi-WAN'?['auto','wan']:['auto']};
 }
 function sanitize(input){
@@ -281,7 +281,7 @@ function summary(card){
 
 function mount(host,p,{urls}){
  let updateSummary;
- const grid=el('div','hgrid'),cards={},body={},stats={},icons={down:'download',up:'download',cpu:'pulse',clients:'laptop',connections:'link',uptime:'clock',wifiCount:'wifi',temperature:'pulse'};
+ const grid=el('div','hgrid'),cards={},body={},stats={},icons={down:'download',up:'download',connections:'link',uptime:'clock',wifiCount:'wifi'};
  for(let k of keys){
   let card=cards[k]=el('section','hpanel h-'+k),head=el('div','hline');
   card.dataset.lightKey=k;
@@ -424,7 +424,6 @@ function mount(host,p,{urls}){
   const stations=await safe(()=>p.stations(wifi.filter(x=>x[2]).map(x=>x[1]).filter(Boolean)));
   let macs=new Set((stations||[]).map(x=>x.mac?.toLowerCase()).filter(Boolean));
   for(let line of (arp||'').trim().split('\n')){let a=line.split(/\s+/);if((Number(a[2])&2)&&a[5]!==dev&&a[3]!=='00:00:00:00:00:00')macs.add(a[3].toLowerCase())}
-  metric('clients',arp!=null||stations!=null?macs.size:NaN,'',0);
   metric('wifiCount',radios==null?NaN:wifi.filter(x=>x[2]).length,'',0);
   rows('discovered',macs.size?[...macs].sort().map(mac=>[mac,t('Discovered devices')]):[[t('Discovered devices'),arp==null&&stations==null?t('Unavailable'):'0']]);
   rows('topology',ifs.filter(a=>a.up&&a.interface!=='loopback').map(a=>[a.interface.toUpperCase(),a.l3_device||a.device||a.proto,true]));
@@ -471,19 +470,31 @@ function mount(host,p,{urls}){
  });
  const link=el('small','hn-ping');
  top.append(link);
- every(15000,async()=>{
-  if(!p.link||preferences.performance||!preferences.probe){link.textContent='';return}
-  const raw=await safe(p.link);
+ // Use current serving cells, never the configured band list.
+ function showLink(raw){
   const ping=/^ping=([0-9.]+)/.exec(raw||'');
-  let radio='';
+  let mode='',power=null;
+  const db=v=>v!=null&&v!==''&&+v>=-156&&+v<=-20?+v:null;
   try{
-   const signal=JSON.parse(raw.slice(raw.indexOf('{')));
-   const kind=String(signal.type).toLowerCase();
-   const label=/nr5g|5g|nr-?sa/.test(kind)?'5G':kind==='lte'?'4G':'';
-   const power=signal.rsrp??signal.rssi;
-   if(label)radio=label+(Number.isFinite(power)?' '+power+' dBm':'')+' · ';
+   const s=JSON.parse(raw.slice(raw.indexOf('{')));
+   const kind=String(s.type||'').toLowerCase().replace(/[ _-]/g,'');
+   const lte=db(s.lte?.rsrp??s.lte_rsrp),nr=db(s.nr?.rsrp??s.nr5g?.rsrp??s.nr5g_rsrp);
+   if(/^(sa|nr5gsa|5gsa|nrsa)$/.test(kind))mode='5G';
+   else if(/^(nsa|nr5gnsa|5gnsa|nrnsa|4g\+5g)$/.test(kind)||lte!=null&&nr!=null)mode='4G+5G';
+   else if(/^(lte|ltea|4g|4g\+)$/.test(kind)||lte!=null)mode='4G';
+   else if(/^(nr5g|5g|nr)$/.test(kind)||nr!=null)mode='5G';
+   power=(mode==='5G'?nr:lte??nr)??db(s.rsrp);
   }catch{}
-  link.textContent=radio+'Ping '+(ping?Math.round(+ping[1])+' ms':'—')
+  const bars=el('span','hn-bars');
+  const count=!mode||power==null?0:1+[-115,-105,-95,-85].filter(v=>power>=v).length;
+  for(let i=0;i<5;i++)bars.append(el('i',i<count?'lit':''));
+  bars.title=count?power+' dBm · '+count+'/5':t('Unavailable');
+  bars.setAttribute('role','img');bars.setAttribute('aria-label',bars.title);
+  link.replaceChildren(bars,el('b','',mode||'—'),el('span','','Ping '+(ping?Math.round(+ping[1])+' ms':'—')))
+ }
+ every(15000,async()=>{
+  if(!p.link||preferences.performance||!preferences.probe){link.replaceChildren();return}
+  showLink(await safe(p.link))
  });
  for(const [name,url] of [['Backup',urls.backup],['Reboot',urls.reboot]]){
   if(!url)continue;
@@ -513,23 +524,19 @@ function mount(host,p,{urls}){
   return cell
  }
  every(3000,async()=>{
-  const [info,cpu,conn,temp]=await Promise.all([safe(p.info),safe(p.cpuStat),activeLayout.off.includes('connections')?null:safe(p.connections),activeLayout.off.includes('temperature')&&activeLayout.off.includes('health')?null:safe(p.temperature)]);
-  metric('connections',conn==null?NaN:conn,'',0);metric('temperature',temp==null?NaN:temp,'°C',1);
+  const [info,cpu,conn,temp]=await Promise.all([safe(p.info),safe(p.cpuStat),activeLayout.off.includes('connections')?null:safe(p.connections),activeLayout.off.includes('health')?null:safe(p.temperature)]);
+  metric('connections',conn==null?NaN:conn,'',0);
   if(Number.isFinite(info?.uptime)){stats.uptime.textContent=C.fmt.duration(info.uptime);stats.uptime.nextSibling.textContent=t('Live')}else{stats.uptime.textContent='—';stats.uptime.nextSibling.textContent='—'}
   let load,mem;
   if(cpu){let a=cpu.trim().split('\n')[0].trim().split(/\s+/).slice(1,9).map(Number),total=a.reduce((x,y)=>x+y,0),idle=a[3]+(a[4]||0);
-   if(lastCPU&&Number.isFinite(total)&&Number.isFinite(idle)&&total>lastCPU.total)metric('cpu',load=Math.max(0,Math.min(100,(1-(idle-lastCPU.idle)/(total-lastCPU.total))*100)),'%',0);
+   if(lastCPU&&Number.isFinite(total)&&Number.isFinite(idle)&&total>lastCPU.total)load=Math.max(0,Math.min(100,(1-(idle-lastCPU.idle)/(total-lastCPU.total))*100));
    lastCPU={total,idle}}
   let r=board.release||{},lan=ifs.find(x=>x.interface==='lan'),m=info?.memory;
   rows('system',[[t('Hostname'),board.hostname],...(board.compiler||r.compiler?[[t('Compiler'),board.compiler||r.compiler]]:[]),[t('Model'),board.model||board.board_name],[t('Target Platform'),r.target],[t('Firmware'),r.description||[r.distribution,r.version,r.revision].filter(Boolean).join(' ')],[t('Kernel'),board.kernel],[t('WAN IPv4/IPv6'),['ipv4-address','ipv6-address'].flatMap(k=>(wan(ifs)?.[k]||[]).map(v=>v.address)).join(' · ')],[t('LAN IP'),lan?.['ipv4-address']?.[0]?.address],[t('PHONE NO'),phone||t('Unavailable')]]);
   if(Number.isFinite(m?.total)&&m.total>0){
    let free=Math.min(m.total,Math.max(0,m.available??(+m.free+(m.cached||0)+(m.buffered||0)))),used=m.total-free,pct=used*100/m.total;
-   mem=pct;let gauge=el('div','hgauge'),labels=el('div','hlabels');
-   for(let j=0;j<24;j++){let bar=el('i',j<Math.round(24*pct/100)?'lit':'');bar.style.transform='rotate('+(-86+j*172/23)+'deg)';gauge.append(bar)}
-   gauge.append(el('b','',num(+pct.toFixed(1))+'%'));
-   for(let [k,v] of [['Used',used],['Free',free]]){let box=el('div','',t(k));box.append(el('b','',num(Math.round(v/1048576))+' MiB'));labels.append(box)}
-   body.ram.replaceChildren(gauge,labels)
-  }else body.ram.replaceChildren(el('small','hhint',t('Unavailable')))
+   mem=pct;
+  }
   if(!activeLayout.off.includes('health'))body.health.replaceChildren(dial('CPU',load),dial('Memory',mem),dial('Temp',temp,true))
  })
 }
@@ -590,7 +597,7 @@ function paint(p){
  s.setProperty('--accent',p.accent);
  s.setProperty('--ink',rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>142?'#111':'#fff');
  s.setProperty('--panel-alpha',String(p.glass?1-p.transparency/100:1));
- s.setProperty('--wall',p.background?'url("'+p.background+'")':'url(/luci-static/hornet/hornet.png?v=1.0.1)');
+ s.setProperty('--wall',p.background?'url("'+p.background+'")':'url(/luci-static/hornet/hornet.png?v=1.0.2)');
  s.setProperty('--sweep',p.lights.on?'repeating-conic-gradient(from var(--hn-angle),transparent 0deg,'+p.lights.color+' 8deg,transparent 16deg '+360/p.lights.count+'deg)':'none');
  s.setProperty('--period',13/p.lights.speed+'s');
  spark()

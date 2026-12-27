@@ -1,5 +1,11 @@
 # Hornet Theme
 
+## V1.0.2
+
+- Lima bar isyarat di sebelah Ping. Label 4G, 4G+5G atau 5G mengikut laporan modem yang disokong.
+- Buang kad Connected devices, CPU load, Memory dan Temperature yang berasingan daripada Overview serta Customize Overview. Susunan lama ditapis tanpa perlu reset.
+- Ujian Chromium menggunakan data simulasi. Sokongan bacaan Byte-Ultra belum disahkan pada perkakasan. Memerlukan LuCI ucode. Pakej APK tidak ditandatangani.
+
 ## V1.0.1
 
 [Tonton pratonton simulasi](https://github.com/H-Rifki/Hornet-Theme/releases/download/V1.0.1/Hornet-Preview.mp4) · [Galeri dan panduan pemasangan](https://github.com/H-Rifki/Hornet-Theme/tree/V1.0.1#readme)

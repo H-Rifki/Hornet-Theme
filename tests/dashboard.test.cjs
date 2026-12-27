@@ -46,7 +46,7 @@ function boot(saved={}){
 (async()=>{
  let app=boot();await tick();await tick();assert.deepEqual(app.cardNames().slice(0,2),['transfer','system']);
  assert.equal(app.cardNames().includes('temperature'),false);
- let d=app.customize(),row=app.row(d,'cpu');one(row,n=>n.attrs.role==='switch').onclick();
+ let d=app.customize(),row=app.row(d,'health');one(row,n=>n.attrs.role==='switch').onclick();
  app.press(d,'Multi-WAN');assert.equal(all(d,n=>n.tagName==='SELECT').length,2);
  app.press(d,'+ Add live traffic');app.press(d,'+ Add live traffic');assert.equal(all(d,n=>n.tagName==='SELECT').length,4);
  assert.equal(one(d,n=>n.textContent==='+ Add live traffic'&&n.tagName==='BUTTON').disabled,true);
@@ -59,6 +59,12 @@ function boot(saved={}){
  d=restored.customize();restored.press(d,'Home Wi-Fi');one(d,n=>n.attrs['aria-label']==='Close').onclick();assert.deepEqual(restored.cardNames().slice(0,2),['transfer','system']);
  const old=['transfer','clients','cpu','traffic','ram','system','interfaces','wifi'];let migrated=boot({'hornet.layout.1':JSON.stringify({order:old,off:[]})});await tick();assert.deepEqual(migrated.cardNames().slice(0,2),['transfer','system']);
  let custom=boot({'hornet.layout.1':JSON.stringify({order:['system',...old.filter(k=>k!=='system')],off:['cpu']})});await tick();assert.equal(custom.cardNames()[0],'system');assert.equal(custom.cardNames().includes('cpu'),false);
+ const obsolete=['clients','cpu','temperature','ram'];
+ const upgraded=boot({'hornet.layout.2':JSON.stringify({order:['transfer','system',...obsolete,'storage','health','health','storage'],off:[],traffic:['auto']})});
+ await tick();
+ for(const k of obsolete)assert(!upgraded.cardNames().includes(k));
+ for(const k of ['health','storage'])assert.equal(upgraded.cardNames().filter(x=>x===k).length,1);
+ assert.deepEqual(upgraded.errors,[]);
  let damaged=boot({'hornet.layout.2':'{"order":["bad","transfer","transfer"],"off":["invalid"],"traffic":["bad html<","auto","wan","lan","auto","other"]}'});await tick();assert.equal(damaged.cardNames().filter(k=>k==='transfer').length,1);assert.equal(all(damaged.grid,n=>byClass(n,'htraffic-graph')).length,4);
  app.mock.now+=1000;app.mock.counter+=1000;await app.timers.find(t=>t.ms===1000).fn();app.mock.calls=[];app.mock.now+=1000;await app.timers.find(t=>t.ms===1000).fn();assert.equal(app.mock.calls.length,new Set(app.mock.calls).size);
  app.mock.missing=true;app.mock.now+=1000;await app.timers.find(t=>t.ms===10000).fn();await app.timers.find(t=>t.ms===1000).fn();await app.timers.find(t=>t.ms===3000).fn();
