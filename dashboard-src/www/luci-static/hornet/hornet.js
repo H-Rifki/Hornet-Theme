@@ -55,10 +55,10 @@ function nav(p,model){
   day=new Intl.DateTimeFormat(lang,{timeZone:zone,weekday:'short',day:'numeric',month:'short'});clock()
  });setInterval(clock,1000);spark()
 }
-const titles={transfer:'Download / Upload',system:'System information',clients:'Connected devices',cpu:'CPU load',connections:'Connections',uptime:'Uptime',wifiCount:'Wi-Fi',temperature:'Temperature',traffic:'Network traffic',ram:'Memory',topology:'Network topology',discovered:'Discovered devices',interfaces:'Interfaces',wifi:'Wireless'};
+const titles={health:'Router Status',storage:'Storage',quick:'Quick actions',transfer:'Download / Upload',system:'System information',clients:'Connected devices',cpu:'CPU load',connections:'Connections',uptime:'Uptime',wifiCount:'Wi-Fi',temperature:'Temperature',traffic:'Network traffic',ram:'Memory',topology:'Network topology',discovered:'Discovered devices',interfaces:'Interfaces',wifi:'Wireless'};
 const groups=[['Overview','transfer','system'],['Statistics','clients','cpu','connections','uptime','wifiCount','temperature'],['Monitoring','traffic','ram'],['Details','topology','discovered','interfaces','wifi']];
 const legacyKeys=groups.flatMap(g=>g.slice(1));
-const keys=['transfer','system','interfaces','clients','cpu','traffic','ram','wifi','connections','uptime','wifiCount','temperature','topology','discovered'],store='hornet.layout.2',oldStore='hornet.layout.1';
+const keys=['transfer','system','health','storage','interfaces','clients','cpu','traffic','ram','wifi','connections','uptime','wifiCount','temperature','topology','discovered','quick'],store='hornet.layout.2',oldStore='hornet.layout.1';
 const oldDefault=['transfer','clients','cpu','traffic','ram','system','interfaces','wifi'];
 const optional=['connections','uptime','wifiCount','temperature','topology','discovered'];
 const isIface=x=>typeof x==='string'&&/^[a-zA-Z0-9_.:@-]{1,64}$/.test(x);
@@ -70,6 +70,7 @@ function sanitize(input){
  const base=preset();
  if(!input||typeof input!=='object')return base;
  const order=Array.isArray(input.order)?input.order.filter(k=>keys.includes(k)):[];
+ if(order.includes('system'))order.splice(order.indexOf('system')+1,0,...['health','storage'].filter(k=>!order.includes(k)));
  const off=Array.isArray(input.off)?input.off.filter(k=>keys.includes(k)):base.off;
  const slots=Array.isArray(input.traffic)?input.traffic.filter(isIface).slice(0,4):['auto'];
  return {order:[...new Set([...order,...keys])],off:[...new Set(off)],traffic:slots};
@@ -412,7 +413,7 @@ function mount(host,p,{urls}){
  }
  let board={},phone=null,lastCPU,ifs=[],dev;
  apply(layout());
- every(60000,async()=>{board=await safe(p.board)||{};if(board.hostname)$("hname").textContent=board.hostname;if(board.model)$("hmodel").textContent=board.model;phone=await safe(p.phoneNumber)});
+ every(60000,async()=>{board=await safe(p.board)||{};if(board.hostname)for(const id of ['hname','hn-host']){const e=$(id);if(e)e.textContent=board.hostname}if(board.model)$("hmodel").textContent=board.model;phone=await safe(p.phoneNumber)});
  every(10000,async()=>{
   const [list,radios,arp]=await Promise.all([safe(p.interfaces),safe(p.wireless),safe(p.neighbors)]);
   ifs=list||network||[];let link=wan(ifs);dev=deviceOf(link);
@@ -468,35 +469,82 @@ function mount(host,p,{urls}){
   if(showTransfer)updateSummary(wan(ifs),wanDev===dev?measured.get(wanDev):null,now);
   if(visible)trafficViews.forEach(drawChart)
  });
+ const link=el('small','hn-ping');
+ top.append(link);
+ every(15000,async()=>{
+  if(!p.link||preferences.performance||!preferences.probe){link.textContent='';return}
+  const raw=await safe(p.link);
+  const ping=/^ping=([0-9.]+)/.exec(raw||'');
+  let radio='';
+  try{
+   const signal=JSON.parse(raw.slice(raw.indexOf('{')));
+   const kind=String(signal.type).toLowerCase();
+   const label=/nr5g|5g|nr-?sa/.test(kind)?'5G':kind==='lte'?'4G':'';
+   const power=signal.rsrp??signal.rssi;
+   if(label)radio=label+(Number.isFinite(power)?' '+power+' dBm':'')+' · ';
+  }catch{}
+  link.textContent=radio+'Ping '+(ping?Math.round(+ping[1])+' ms':'—')
+ });
+ for(const [name,url] of [['Backup',urls.backup],['Reboot',urls.reboot]]){
+  if(!url)continue;
+  const a=el('a','hbtn',t(name));a.href=url;body.quick.append(a)
+ }
+ body.quick.append(button(t('Theme Settings'),themeSettings));
+ every(30000,async()=>{
+  if(activeLayout.off.includes('storage'))return;
+  const list=await safe(p.mounts);
+  const find=path=>Array.isArray(list)&&list.find(m=>m.mount===path&&m.size>0);
+  body.storage.replaceChildren();
+  for(const [title,m] of [['System',find('/overlay')||find('/')],['Temporary files',find('/tmp')]]){
+   const row=el('div','hrow'),free=m?.avail??m?.free;
+   const ok=m&&Number.isFinite(free)&&free>=0&&free<=m.size;
+   const mb=n=>num(Math.round(n/1048576))+' MiB';
+   row.append(el('span','',t(title)),el('small','',ok?mb(free)+' '+t('free of')+' '+mb(m.size):t('Unavailable')));
+   body.storage.append(row);
+   if(ok){const bar=el('progress','hn-space');bar.max=m.size;bar.value=m.size-free;bar.setAttribute('aria-label',title);body.storage.append(bar)}
+  }
+ });
+ function dial(label,v,heat=false){
+  const known=Number.isFinite(v),cell=el('div','hn-meter'),arc=el('div','hn-ring');
+  const state=!known?'':v>=(heat?85:95)?'critical':v>=(heat?75:80)?'warning':'normal';
+  const color=state==='critical'?'#ff6464':state==='warning'?'#ff9239':heat?'#46c998':label==='Memory'?'#23bfb4':'var(--accent)';
+  arc.style.background='conic-gradient('+color+' '+(known?Math.min(100,Math.max(0,v)):0)+'%,var(--he) 0)';
+  cell.append(arc,el('b','',known?Math.round(v)+(heat?'°C':'%'):'—'),el('small','',t(label)+(heat&&state?' · '+t(state):'')));
+  return cell
+ }
  every(3000,async()=>{
-  const [info,cpu,conn,temp]=await Promise.all([safe(p.info),safe(p.cpuStat),activeLayout.off.includes('connections')?null:safe(p.connections),activeLayout.off.includes('temperature')?null:safe(p.temperature)]);
+  const [info,cpu,conn,temp]=await Promise.all([safe(p.info),safe(p.cpuStat),activeLayout.off.includes('connections')?null:safe(p.connections),activeLayout.off.includes('temperature')&&activeLayout.off.includes('health')?null:safe(p.temperature)]);
   metric('connections',conn==null?NaN:conn,'',0);metric('temperature',temp==null?NaN:temp,'°C',1);
   if(Number.isFinite(info?.uptime)){stats.uptime.textContent=C.fmt.duration(info.uptime);stats.uptime.nextSibling.textContent=t('Live')}else{stats.uptime.textContent='—';stats.uptime.nextSibling.textContent='—'}
+  let load,mem;
   if(cpu){let a=cpu.trim().split('\n')[0].trim().split(/\s+/).slice(1,9).map(Number),total=a.reduce((x,y)=>x+y,0),idle=a[3]+(a[4]||0);
-   if(lastCPU&&Number.isFinite(total)&&Number.isFinite(idle)&&total>lastCPU.total)metric('cpu',Math.max(0,Math.min(100,(1-(idle-lastCPU.idle)/(total-lastCPU.total))*100)),'%',0);
+   if(lastCPU&&Number.isFinite(total)&&Number.isFinite(idle)&&total>lastCPU.total)metric('cpu',load=Math.max(0,Math.min(100,(1-(idle-lastCPU.idle)/(total-lastCPU.total))*100)),'%',0);
    lastCPU={total,idle}}
   let r=board.release||{},lan=ifs.find(x=>x.interface==='lan'),m=info?.memory;
   rows('system',[[t('Hostname'),board.hostname],...(board.compiler||r.compiler?[[t('Compiler'),board.compiler||r.compiler]]:[]),[t('Model'),board.model||board.board_name],[t('Target Platform'),r.target],[t('Firmware'),r.description||[r.distribution,r.version,r.revision].filter(Boolean).join(' ')],[t('Kernel'),board.kernel],[t('WAN IPv4/IPv6'),['ipv4-address','ipv6-address'].flatMap(k=>(wan(ifs)?.[k]||[]).map(v=>v.address)).join(' · ')],[t('LAN IP'),lan?.['ipv4-address']?.[0]?.address],[t('PHONE NO'),phone||t('Unavailable')]]);
   if(Number.isFinite(m?.total)&&m.total>0){
    let free=Math.min(m.total,Math.max(0,m.available??(+m.free+(m.cached||0)+(m.buffered||0)))),used=m.total-free,pct=used*100/m.total;
-   let gauge=el('div','hgauge'),labels=el('div','hlabels');
+   mem=pct;let gauge=el('div','hgauge'),labels=el('div','hlabels');
    for(let j=0;j<24;j++){let bar=el('i',j<Math.round(24*pct/100)?'lit':'');bar.style.transform='rotate('+(-86+j*172/23)+'deg)';gauge.append(bar)}
    gauge.append(el('b','',num(+pct.toFixed(1))+'%'));
    for(let [k,v] of [['Used',used],['Free',free]]){let box=el('div','',t(k));box.append(el('b','',num(Math.round(v/1048576))+' MiB'));labels.append(box)}
    body.ram.replaceChildren(gauge,labels)
   }else body.ram.replaceChildren(el('small','hhint',t('Unavailable')))
+  if(!activeLayout.off.includes('health'))body.health.replaceChildren(dial('CPU',load),dial('Memory',mem),dial('Temp',temp,true))
  })
 }
 // Preferences are scoped to this browser and router origin.
 const prefKey='hornet.theme.1',hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 function defaults(){
- return {accent:'#ffb020',background:'',glass:true,transparency:35,lights:{on:true,color:'#ffbf50',speed:1,count:1},cards:{}}
+ return {water:22,mesh:16,motion:true,performance:false,probe:true,accent:'#ffb020',background:'',glass:true,transparency:35,lights:{on:true,color:'#ffbf50',speed:1,count:1},cards:{}}
 }
 function loadPrefs(){
  const p=defaults();
  try{
   const x=JSON.parse(localStorage.getItem(prefKey));
   if(!x)return p;
+  for(const k of ['motion','performance','probe'])if(typeof x[k]==='boolean')p[k]=x[k];
+  for(const k of ['mesh','water'])if(Number.isFinite(x[k]))p[k]=Math.min(100,Math.max(0,x[k]));
   if(hex(x.accent))p.accent=x.accent;
   if(typeof x.background==='string'&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(x.background))p.background=x.background;
   p.glass=x.glass!==false;
@@ -536,10 +584,13 @@ function paint(p){
  preferences=p;
  const s=document.documentElement.style;
  const rgb=p.accent.slice(1).match(/../g).map(v=>parseInt(v,16));
+ document.documentElement.dataset.still=String(!p.motion||p.performance);
+ s.setProperty('--hn-water',String(p.water/100));
+ s.setProperty('--hn-mesh',String(p.background?0:p.mesh/100));
  s.setProperty('--accent',p.accent);
  s.setProperty('--ink',rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>142?'#111':'#fff');
  s.setProperty('--panel-alpha',String(p.glass?1-p.transparency/100:1));
- s.setProperty('--wall',p.background?'url("'+p.background+'")':'url(/luci-static/hornet/hornet.png)');
+ s.setProperty('--wall',p.background?'url("'+p.background+'")':'url(/luci-static/hornet/hornet.png?v=1.0.1)');
  s.setProperty('--sweep',p.lights.on?'repeating-conic-gradient(from var(--hn-angle),transparent 0deg,'+p.lights.color+' 8deg,transparent 16deg '+360/p.lights.count+'deg)':'none');
  s.setProperty('--period',13/p.lights.speed+'s');
  spark()
@@ -600,6 +651,9 @@ function themeSettings(){
    d.append(swatches)
   }
   color('Accent color',p.accent,x=>{p.accent=x;preview()});
+  slider('Watermark opacity',p.water,0,100,1,'%',x=>{p.water=x;preview()});
+  slider('Honeycomb brightness',p.mesh,0,100,1,'%',x=>{p.mesh=x;preview()});
+  for(const [label,k] of [['Animations','motion'],['Performance mode','performance'],['Ping 1.1.1.1 / QMI','probe']])toggle(label,p[k],on=>{p[k]=on;preview()});
   toggle('Dark mode',mode==='dark',on=>{mode=on?'dark':'light';preview()});
   const image=el('div','hn-image'),file=el('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.hidden=true;
   const choose=button(t('Choose image'),()=>file.click());

@@ -78,7 +78,10 @@ function parseWireless(r) {
 }
 
 let routerTimezone;
+const callMounts = rpc.declare({ object: 'luci', method: 'getMountPoints', expect: { result: [] } });
 const provider = {
+    mounts: () => callMounts(),
+    link: () => fs.exec_direct('/usr/bin/hornet-link', []),
 	phoneNumber: async () => {
 		const number = (await fs.exec_direct('/usr/bin/hornet-dashboard-sim', [])).trim();
 		return /^\+?\d{6,15}$/.test(number) ? number : null;
@@ -282,7 +285,7 @@ return baseclass.extend({
 			urls: {
 				network: link('network/network') || link('network/interfaces'),
 				wireless: link('network/wireless'),
-				devices: link('network/dhcp')
+				devices: link('network/dhcp'), backup: link('system/flash'), reboot: link('system/reboot')
 			},
 			dashboardAttr: (app && app.dataset && app.dataset.dashboard) || ''
 		});

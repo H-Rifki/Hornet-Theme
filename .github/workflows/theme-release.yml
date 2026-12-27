@@ -1,8 +1,8 @@
-name: Hornet Theme 1.0.0-r6
+name: Hornet Theme V1.0.1
 on:
   push:
-    branches: [dev/theme-r6, main]
-    paths: ['dashboard-src/**','tests/**','scripts/**','.github/workflows/theme-r6.yml','CHANGELOG.md']
+    branches: [dev/theme-V1.0.1, main]
+    paths: ['dashboard-src/**','tests/**','scripts/**','.github/workflows/theme-release.yml','CHANGELOG.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,7 @@ jobs:
           node --check dashboard-src/www/luci-static/resources/menu-hornet.js
           node tests/dashboard.test.cjs dashboard-src/www/luci-static/hornet/hornet.js
           python3 -m json.tool dashboard-src/usr/share/rpcd/acl.d/luci-theme-hornet.json >/dev/null
+          sh -n dashboard-src/usr/bin/hornet-link
           python3 scripts/build-dashboard.py
           sh -n install.sh
           python3 tests/installer.py
@@ -39,7 +40,7 @@ jobs:
       - name: Keep test artifacts (not a release)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: hornet-theme-r6
+          name: hornet-theme-V1.0.1
           path: |
             candidate/*.ipk
             candidate/*.apk
@@ -60,14 +61,14 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: hornet-theme-r6
+          name: hornet-theme-V1.0.1
           path: dist
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v1.0.0-r6 >/dev/null 2>&1; then exit 0; fi
+          if gh release view V1.0.1 >/dev/null 2>&1; then exit 0; fi
           cd dist
           sha256sum -c SHA256SUMS
-          sed '/^## 1.0.0-r5/,$d' ../CHANGELOG.md > notes.md
-          gh release create v1.0.0-r6 --target "$GITHUB_SHA" --title "Hornet Theme 1.0.0-r6" --notes-file notes.md *.ipk *.apk SHA256SUMS ../install.sh
+          sed '/^## 1.0.0-r6/,$d' ../CHANGELOG.md > notes.md
+          gh release create V1.0.1 --target "$GITHUB_SHA" --title "Hornet Theme V1.0.1" --notes-file notes.md *.ipk *.apk SHA256SUMS ../install.sh ../docs/V1.0.1/Hornet-Preview.mp4 ../docs/V1.0.1/Hornet-Detail.png ../docs/V1.0.1/Hornet-8-Paparan.zip

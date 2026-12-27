@@ -1,16 +1,27 @@
-# Hornet Theme · 1.0.0-r6
+# Hornet Theme V1.0.1
 
-Tema LuCI untuk OpenWrt dengan Overview yang boleh disusun, latar pilihan pengguna dan cahaya bergerak di tepi kad.
+Tema LuCI untuk OpenWrt dengan paparan penggunaan WAN, suhu penghala dan ruang storan.
 
-**[Muat turun r6](https://github.com/H-Rifki/Hornet-Theme/releases/tag/v1.0.0-r6)** · [Changelog](CHANGELOG.md) · [Rekod kerja dan cara membina](DEVELOPMENT.md) · [Ujian GitHub Actions](https://github.com/H-Rifki/Hornet-Theme/actions/workflows/theme-r6.yml)
+**[▶ Tonton video 30 saat](https://github.com/H-Rifki/Hornet-Theme/raw/V1.0.1/docs/V1.0.1/Hornet-Preview.mp4)** · [8 gambar HD](docs/V1.0.1/Hornet-8-Paparan.zip) · [Muat turun V1.0.1](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.1) · [Pemasangan SSH](#pemasangan-ssh)
 
-## Baharu dalam r6
+| Login | Overview | Router Status | Amaran suhu |
+|---|---|---|---|
+| [![01-Login](docs/V1.0.1/01-Login.png)](docs/V1.0.1/01-Login.png) | [![02-Overview](docs/V1.0.1/02-Overview.png)](docs/V1.0.1/02-Overview.png) | [![03-Status](docs/V1.0.1/03-Status.png)](docs/V1.0.1/03-Status.png) | [![04-Warning](docs/V1.0.1/04-Warning.png)](docs/V1.0.1/04-Warning.png) |
 
-Susunan Overview kekal. **Download / Upload** menunjukkan kelajuan dan jumlah penggunaan WAN utama. **Network traffic** memaparkan graf bergerak dengan menu masa 10s, 30s, 1m, 5m atau 15m. Tekan **Multi-interface → Edit interfaces** untuk memilih sehingga empat graf melalui Customize Overview.
+| Quick actions | Menu | Tetapan | Warna aksen |
+|---|---|---|---|
+| [![05-Actions](docs/V1.0.1/05-Actions.png)](docs/V1.0.1/05-Actions.png) | [![06-Menu](docs/V1.0.1/06-Menu.png)](docs/V1.0.1/06-Menu.png) | [![07-Settings](docs/V1.0.1/07-Settings.png)](docs/V1.0.1/07-Settings.png) | [![08-Accent](docs/V1.0.1/08-Accent.png)](docs/V1.0.1/08-Accent.png) |
 
-- **Auto** mengikuti WAN utama. **Manual** memilih satu antara muka logik. **All WAN** menjumlahkan WAN yang dikesan dan mengira peranti L3 sama sekali sahaja. Semak senarai yang dipaparkan jika menggunakan rangkaian tersuai.
-- **Current Session** membaca kaunter peranti WAN. Today, Yesterday, This Week, This Month dan Custom Date hanya mengira data yang diperhatikan oleh pelayar semasa Overview aktif. Rekod boleh tidak lengkap. Data hilang apabila storan laman dipadam. Jumlah ini bukan pengganti penyata telco.
-- Footer menunjukkan versi firmware modem tanpa branch LuCI.
+Gambar dan video ialah simulasi reka bentuk. Nilai, ikon dan susun atur sebenar bergantung pada peranti, versi LuCI dan tetapan. [Lihat gambar gabungan](docs/V1.0.1/Hornet-Detail.png) · [Video MP4 dalam repo](docs/V1.0.1/Hornet-Preview.mp4) · [Sejarah keluaran](CHANGELOG.md) · [Ujian](https://github.com/H-Rifki/Hornet-Theme/actions/workflows/theme-release.yml)
+
+## Baharu dalam V1.0.1
+
+- **HORNET THEME** di skrin login. Selepas login, menu sisi dan bar atas menggunakan hostname peranti.
+- **Router Status** menggabungkan CPU, memori dan suhu. Warna amaran bermula pada 80% atau 75°C dan kritikal pada 95% atau 85°C. Ini panduan visual tema. Had sebenar bergantung pada perkakasan.
+- **Storage** menunjukkan baki dan bar penggunaan sistem serta fail sementara. Bacaan yang tiada ditandakan sebagai tidak tersedia.
+- **Quick actions** membuka halaman Backup dan Reboot jika tersedia, serta tetapan tema. Pengesahan kekal di LuCI.
+- **Ping** menghantar satu paket ke 1.1.1.1 setiap 15 saat semasa Overview aktif. Isyarat pilihan memerlukan uqmi dan peranti QMI yang disokong pada network.wwan.device. Matikan Ping 1.1.1.1 / QMI atau pilih Performance mode untuk menghentikan semakan ini. Status Online berdasarkan antara muka WAN.
+- Latar sarang lebah, ketelusan logo dan animasi boleh dilaras. Download / Upload lebih padat dan graf sehingga empat antara muka dikekalkan.
 
 ## Tetapan tema
 
@@ -21,7 +32,7 @@ Susunan Overview kekal. **Download / Upload** menunjukkan kelajuan dan jumlah pe
 
 ## Pemasangan SSH
 
-Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootstrap dan akses Internet. Simpan perubahan LuCI sebelum memasang. Pastikan sesi SSH kekal terbuka sehingga LuCI boleh dimuat semula. Pemasang memilih IPK atau APK, menyemak SHA-256 pakej daripada keluaran r6, mengaktifkan Hornet dan memulakan semula rpcd. APK tidak ditandatangani dan dipasang dengan --allow-untrusted. Jalankan hanya jika anda mempercayai sumber ini.
+Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootstrap dan akses Internet. Simpan perubahan LuCI sebelum memasang. Pastikan sesi SSH kekal terbuka sehingga LuCI boleh dimuat semula. Pemasang memilih IPK atau APK, menyemak SHA-256 pakej daripada keluaran V1.0.1, mengaktifkan Hornet dan memulakan semula rpcd. APK tidak ditandatangani dan dipasang dengan --allow-untrusted. Jalankan hanya jika anda mempercayai sumber ini.
 
 ```sh
 (
@@ -29,18 +40,18 @@ Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootst
   umask 077
   f=$(mktemp /tmp/hornet-install.XXXXXX)
   trap 'rm -f "$f"' EXIT
-  url=https://github.com/H-Rifki/Hornet-Theme/releases/download/v1.0.0-r6/install.sh
+  url=https://github.com/H-Rifki/Hornet-Theme/releases/download/V1.0.1/install.sh
   if ! command -v curl >/dev/null || ! curl -fsSL --proto '=https' --retry 3 --connect-timeout 15 --max-time 180 -o "$f" "$url"; then
     wget -T 30 -O "$f" "$url"
   fi
-  printf '%s  %s\n' 'b8ff154b09a81f2c5f105b8b5ef546972d387046375636a5fa1871614ee86988' "$f" | sha256sum -c -
+  printf '%s  %s\n' '2999875153ea8ed1aab2e1ad7255e55395e5d37c888b2044847eda77d82786e1' "$f" | sha256sum -c -
   sh "$f"
 )
 ```
 
-Jika berjaya, terminal memaparkan **Hornet Theme 1.0.0-r6 aktif**. Muat semula LuCI. Jika GitHub timeout, muat turun install.sh, SHA256SUMS dan pakej yang sepadan daripada [keluaran r6](https://github.com/H-Rifki/Hornet-Theme/releases/tag/v1.0.0-r6), pindahkan ke direktori yang sama di modem dan jalankan `sh install.sh local`. Kemas kini indeks pengurus pakej masih memerlukan akses ke repositori firmware.
+Jika berjaya, terminal memaparkan **Hornet Theme V1.0.1 aktif**. Muat semula LuCI. Jika GitHub timeout, muat turun install.sh, SHA256SUMS dan pakej yang sepadan daripada [keluaran V1.0.1](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.1), pindahkan ke direktori yang sama di modem dan jalankan `sh install.sh local`. Kemas kini indeks pengurus pakej masih memerlukan akses ke repositori firmware.
 
-Fail IPK dan APK r3 di akar repositori ialah arkib lama untuk pembangunan. Pilih aset **Releases** bagi pemasangan r6. [Keluaran r5](https://github.com/H-Rifki/Hornet-Theme/releases/tag/v1.0.0-r5) masih tersedia.
+Gunakan aset daripada Releases. Pakej lama di akar repo ialah bahan binaan. Pakej V1.0.1 memerlukan LuCI ucode dan belum diuji pada modem fizikal. Jangan pasang pada LuCI lama berasaskan Lua sahaja.
 
 ## Pemulihan Bootstrap
 

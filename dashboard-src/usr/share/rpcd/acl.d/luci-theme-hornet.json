@@ -36,7 +36,8 @@
           "get"
         ],
         "luci": [
-          "getUnixtime"
+          "getUnixtime",
+          "getMountPoints"
         ]
       },
       "file": {
@@ -57,6 +58,9 @@
         ],
         "/sys/class/thermal/thermal_zone0/temp": [
           "read"
+        ],
+        "/usr/bin/hornet-link": [
+          "exec"
         ]
       },
       "uci": [

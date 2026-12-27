@@ -1,5 +1,14 @@
 # Hornet Theme
 
+## V1.0.1
+
+[Tonton pratonton simulasi](https://github.com/H-Rifki/Hornet-Theme/releases/download/V1.0.1/Hornet-Preview.mp4) · [Galeri dan panduan pemasangan](https://github.com/H-Rifki/Hornet-Theme/tree/V1.0.1#readme)
+
+- Logo emas, latar sarang lebah, hostname pengguna dan login HORNET THEME.
+- Kad Router Status, Storage, Quick actions dan Download / Upload yang lebih padat.
+- Tetapan animasi dan Performance mode. Ping ke 1.1.1.1 setiap 15 saat semasa Overview aktif boleh dimatikan. QMI bergantung pada sokongan modem.
+- Untuk LuCI ucode. APK tidak ditandatangani. Ujian pelayar menggunakan simulasi. Belum diuji pada perkakasan sebenar.
+
 ## 1.0.0-r6 · 22 Disember 2026
 
 - Susunan Overview r5 kekal. Kad Download / Upload di atas menunjukkan WAN utama, kelajuan semasa dalam Mbps, jumlah setiap arah dan **Total usage** tanpa graf mini.

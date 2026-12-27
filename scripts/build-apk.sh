@@ -3,16 +3,16 @@
 set -eu
 out=${1:-candidate}
 cd "$out"
-test "$(cat root/usr/share/hornet/version)" = 1.0.0-r6
-apk mkpkg --info 'name:luci-theme-hornet' --info 'version:1.0.0-r6' \
+test "$(cat root/usr/share/hornet/version)" = 1.0.1
+apk mkpkg --info 'name:luci-theme-hornet' --info 'version:1.0.1' \
   --info 'arch:noarch' --info 'description:Hornet theme for LuCI with configurable dashboard' \
   --info 'license:Apache-2.0' --info 'maintainer:Hornet' \
   --info 'depends:luci-base luci-mod-status ucode-mod-fs ucode-mod-uci' \
   --script 'post-install:control/postinst' --script 'post-upgrade:control/postinst' \
   --script 'pre-deinstall:control/prerm' --files root \
-  --output luci-theme-hornet-1.0.0-r6.apk
-apk adbdump luci-theme-hornet-1.0.0-r6.apk > apk-metadata.txt
+  --output luci-theme-hornet-1.0.1.apk
+apk adbdump luci-theme-hornet-1.0.1.apk > apk-metadata.txt
 grep -F 'luci-theme-hornet' apk-metadata.txt
-grep -F '1.0.0-r6' apk-metadata.txt
-sha256sum luci-theme-hornet-1.0.0-r6.apk luci-theme-hornet_1.0.0-r6_all.ipk > SHA256SUMS
+grep -F '1.0.1' apk-metadata.txt
+sha256sum luci-theme-hornet-1.0.1.apk luci-theme-hornet_1.0.1_all.ipk > SHA256SUMS
 sha256sum -c SHA256SUMS

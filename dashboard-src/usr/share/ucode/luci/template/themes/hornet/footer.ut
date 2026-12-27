@@ -7,9 +7,29 @@
 
 	{% if (is_login): %}
 			</div>
-			<p class="cb-login-foot">
-				Powered by {{ version.distname }} {{ version.distversion }}{% if (version.distrevision): %} ({{ version.distrevision }}){% endif %}
-			</p>
+			<p class="hn-model">{{ entityencode(ubus.call('system', 'board')?.model ?? '') }}</p>
+            <script>
+            document.addEventListener('DOMContentLoaded', function(){
+                const field = document.querySelector('input[name="luci_password"]');
+                if (!field) return;
+                const box = field.parentElement;
+                if (!box.querySelector('button')) {
+                    const toggle = document.createElement('button');
+                    toggle.type = 'button';
+                    toggle.className = 'hn-eye';
+                    toggle.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+                    toggle.setAttribute('aria-label','Show password');
+                    toggle.onclick = function(){
+                        field.type = field.type === 'password' ? 'text' : 'password';
+                        toggle.setAttribute('aria-label',field.type === 'password' ? 'Show password' : 'Hide password');
+                    };
+                    box.classList.add('hn-password');
+                    box.append(toggle);
+                }
+                if (field.form) field.form.addEventListener('submit', function(){document.body.classList.add('hn-loading')});
+                window.addEventListener('pageshow', function(){document.body.classList.remove('hn-loading')});
+            });
+            </script>
 		</div>
 	{% elif (!blank_page): %}
 				</div>
