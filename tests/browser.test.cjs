@@ -104,7 +104,7 @@ const assets=path.join(root,'www/luci-static/hornet');
   assert(await page.getByText('Edit interfaces').isVisible());
   await selectMode('Auto');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-  console.log('PASS V1.0.2: periods, summary, four modes and unique WAN devices');
+  console.log('PASS V1.0.3: periods, summary, four modes and unique WAN devices');
   const cards=()=>page.locator('.hgrid>.hpanel').evaluateAll(nodes=>nodes.map(n=>n.dataset.lightKey));
   const initial=['transfer','system','health','storage','interfaces','traffic','wifi','quick'];
   assert.deepEqual(await cards(),initial);
@@ -120,6 +120,20 @@ const assets=path.join(root,'www/luci-static/hornet');
   assert.deepEqual(await cards(),initial);
   await page.locator('#hn-settings').click();
   assert(await page.locator('.hn-settings').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+  const perf=page.getByRole('switch',{name:'Performance mode'});
+  assert.equal(await page.locator('.hn-compare tr').count(),5);
+  await page.setViewportSize({width:320,height:820});
+  for(const enabled of [true,false]){
+   await perf.click();
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.performance),String(enabled));
+   await checkRadio({type:'LTE',rsrp:-98},'4G',3);
+   await checkRadio({type:'NSA',lte_rsrp:-91,nr5g_rsrp:-100},'4G+5G',4);
+   assert.match(await page.locator('.hn-ping').innerText(),/18 ms/);
+   assert(await page.locator('.hn-settings').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+   assert.equal(await page.locator('.hn-settings').evaluate(e=>getComputedStyle(e,'::backdrop').backdropFilter==='none'),enabled);
+   await page.locator('.hn-guide').screenshot({path:'candidate/screenshots/performance-'+enabled+'.png'});
+  }
+  await page.setViewportSize({width:1280,height:900});
   await page.getByLabel('Accent color HEX').fill('#00ff44');
   await page.locator('.hn-settings input[type=file]').setInputFiles(path.join(assets,'hornet.png'));
   await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--wall').includes('data:image'));
@@ -146,6 +160,28 @@ const assets=path.join(root,'www/luci-static/hornet');
   console.log('PASS: r5 card order, drag, arrows, settings, image, per-card lights, save and cancel');
   // r5 controls
   assert.deepEqual(errors,[]);
+  const template=path.join(root,'usr/share/ucode/luci/template/themes/hornet');
+  const read=name=>fs.readFileSync(path.join(template,name+'.ut'),'utf8');
+  const script=name=>read(name).match(/<script>([\s\S]*?)<\/script>/)[1];
+  const inputs=read('sysauth').match(/<input [^>]*name="luci_(?:username|password)"[^>]*>/g);
+  const login=await browser.newPage({viewport:{width:390,height:820}});
+  const css=['luci','hornet'].map(k=>fs.readFileSync(path.join(assets,k+'.css'),'utf8')).join('\n');
+  const html='<html data-darkmode="true"><head><style>'+css+'</style><script>'+script('header')+'</script></head><body class="cb-login"><div class="cb-login-wrap"><div class="cb-login-brand"><div class="hb"><img src="hornet.png">HORNET THEME</div></div><div class="cb-login-card"><form>'+inputs.map((x,i)=>'<div class="cbi-value"><label class="cbi-value-title">'+(i?'Password':'Username')+'</label><div class="cbi-value-field">'+x.replace(/{{.*?}}/g,'root')+'</div></div>').join('')+'</form></div></div><script>'+script('footer')+'</script></body></html>';
+  await login.route('**/*',r=>r.request().url().endsWith('hornet.png')?r.fulfill({path:path.join(assets,'hornet.png')}):r.fulfill({contentType:'text/html',body:html}));
+  await login.goto('http://login.test/');
+  for(const enabled of [true,false]){
+   await login.evaluate(performance=>localStorage.setItem('hornet.theme.1',JSON.stringify({performance})),enabled);
+   await login.reload();
+   assert.equal(await login.locator('.hn-field-icon svg').count(),2);
+   assert.equal(await login.locator('.hb img').evaluate(e=>getComputedStyle(e).animationName==='none'),enabled);
+   assert.equal(await login.locator('body').evaluate(e=>getComputedStyle(e,'::after').animationName==='none'),enabled);
+   assert.equal(await login.locator('.cb-login-card').evaluate(e=>getComputedStyle(e,'::after').content==='none'),enabled);
+   await login.locator('.hn-eye').click();
+   assert.equal(await login.locator('[name=luci_password]').getAttribute('type'),'text');
+   await login.locator('.hn-eye').click();
+   assert.equal(await login.locator('[name=luci_password]').getAttribute('type'),'password');
+  }
+  await login.locator('.cb-login-wrap').screenshot({path:'candidate/screenshots/login-fields.png'});
   console.log('PASS: actual Chromium DOM, mobile 390/320 px, saved layout, max four graphs, no horizontal overflow');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

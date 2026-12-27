@@ -493,7 +493,7 @@ function mount(host,p,{urls}){
   link.replaceChildren(bars,el('b','',mode||'—'),el('span','','Ping '+(ping?Math.round(+ping[1])+' ms':'—')))
  }
  every(15000,async()=>{
-  if(!p.link||preferences.performance||!preferences.probe){link.replaceChildren();return}
+  if(!p.link||!preferences.probe){link.replaceChildren();return}
   showLink(await safe(p.link))
  });
  for(const [name,url] of [['Backup',urls.backup],['Reboot',urls.reboot]]){
@@ -591,13 +591,14 @@ function paint(p){
  preferences=p;
  const s=document.documentElement.style;
  const rgb=p.accent.slice(1).match(/../g).map(v=>parseInt(v,16));
+ document.documentElement.dataset.performance=String(p.performance);
  document.documentElement.dataset.still=String(!p.motion||p.performance);
  s.setProperty('--hn-water',String(p.water/100));
  s.setProperty('--hn-mesh',String(p.background?0:p.mesh/100));
  s.setProperty('--accent',p.accent);
  s.setProperty('--ink',rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>142?'#111':'#fff');
  s.setProperty('--panel-alpha',String(p.glass?1-p.transparency/100:1));
- s.setProperty('--wall',p.background?'url("'+p.background+'")':'url(/luci-static/hornet/hornet.png?v=1.0.2)');
+ s.setProperty('--wall',p.background?'url("'+p.background+'")':'url(/luci-static/hornet/hornet.png?v=1.0.3)');
  s.setProperty('--sweep',p.lights.on?'repeating-conic-gradient(from var(--hn-angle),transparent 0deg,'+p.lights.color+' 8deg,transparent 16deg '+360/p.lights.count+'deg)':'none');
  s.setProperty('--period',13/p.lights.speed+'s');
  spark()
@@ -660,7 +661,26 @@ function themeSettings(){
   color('Accent color',p.accent,x=>{p.accent=x;preview()});
   slider('Watermark opacity',p.water,0,100,1,'%',x=>{p.water=x;preview()});
   slider('Honeycomb brightness',p.mesh,0,100,1,'%',x=>{p.mesh=x;preview()});
-  for(const [label,k] of [['Animations','motion'],['Performance mode','performance'],['Ping 1.1.1.1 / QMI','probe']])toggle(label,p[k],on=>{p[k]=on;preview()});
+  toggle('Animations',p.motion,on=>{p.motion=on;preview()});
+  toggle('Performance mode',p.performance,on=>{p.performance=on;preview()});
+  const guide=el('section','hn-guide'), table=el('table','hn-compare');
+  const ms=lang==='ms';
+  table.setAttribute('aria-label','Performance Mode');
+  function compare(label,on,off,heading=false){
+   const tr=el('tr');
+   for(const [i,value] of [label,on,off].entries()){
+    const cell=el(heading||!i?'th':'td','',value);
+    if(heading||!i)cell.scope=heading?'col':'row';
+    tr.append(cell)
+   }
+   table.append(tr)
+  }
+  compare(ms?'Kesan visual':'Visual effect','ON','OFF',true);
+  for(const label of (ms?['Animasi sarang lebah','Cahaya sempadan','Animasi logo','Kesan kabur']:['Honeycomb animation','Border lights','Logo animation','Background blur']))
+   compare(label,ms?'Mati':'Off',ms?'Aktif':'On');
+  guide.append(table,el('p','',ms?'OFF memulihkan pilihan visual asal. Live Ping dan bar isyarat kekal mengikut suis di bawah.':'OFF restores your visual preferences. Live Ping and signal bars follow the separate switch below.'));
+  d.append(guide);
+  toggle('Ping 1.1.1.1 / QMI',p.probe,on=>{p.probe=on;preview()});
   toggle('Dark mode',mode==='dark',on=>{mode=on?'dark':'light';preview()});
   const image=el('div','hn-image'),file=el('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.hidden=true;
   const choose=button(t('Choose image'),()=>file.click());

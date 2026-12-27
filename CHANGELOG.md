@@ -1,5 +1,12 @@
 # Hornet Theme
 
+## V1.0.3
+
+- Performance Mode hanya mengawal kesan visual. Jadual ON/OFF dalam Theme Settings menunjukkan empat kesan dan menyerlahkan pilihan semasa.
+- Live Ping dan bar isyarat kekal aktif selagi suis Ping 1.1.1.1 / QMI dihidupkan.
+- Ikon pengguna dan mangga pada borang login. Butang mata tetap tersedia.
+- Untuk LuCI ucode. APK tidak ditandatangani. Ujian pelayar menggunakan simulasi, belum diuji pada modem fizikal.
+
 ## V1.0.2
 
 - Lima bar isyarat di sebelah Ping. Label 4G, 4G+5G atau 5G mengikut laporan modem yang disokong.

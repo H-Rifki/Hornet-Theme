@@ -11,6 +11,18 @@
             <script>
             document.addEventListener('DOMContentLoaded', function(){
                 const field = document.querySelector('input[name="luci_password"]');
+                const user = document.querySelector('input[name="luci_username"]');
+                function decorate(input,shape){
+                    if (!input) return;
+                    const icon = document.createElement('span');
+                    icon.className = 'hn-field-icon';
+                    icon.setAttribute('aria-hidden','true');
+                    icon.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">'+shape+'</svg>';
+                    input.parentElement.classList.add('hn-field');
+                    input.insertAdjacentElement('afterend',icon);
+                }
+                decorate(user,'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>');
+                decorate(field,'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/>');
                 if (!field) return;
                 const box = field.parentElement;
                 if (!box.querySelector('button')) {
