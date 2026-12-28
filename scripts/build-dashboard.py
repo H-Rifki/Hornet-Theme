@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Repackage the repository's checksum-pinned r3 IPK, overlay only reviewed V1.0.4 source."""
+"""Repackage the repository's checksum-pinned r3 IPK, overlay only reviewed V1.0.5 source."""
 import argparse, gzip, hashlib, io, os, shutil, tarfile
 from pathlib import Path
-VERSION = '1.0.4'
+VERSION = '1.0.5'
 OLD_HASH = '86adba6ca22416a126b04a38353015179d86af3d37f023328c7fad4f2388bee4'
 REPO = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser()
@@ -27,7 +27,7 @@ overlay=REPO/'dashboard-src'
 for p in sorted(overlay.rglob('*')):
     if p.is_file():
         dest=root/p.relative_to(overlay)
-        if p.relative_to(overlay).as_posix() in ('usr/bin/hornet-link','usr/bin/hornet-ping'):
+        if p.relative_to(overlay).as_posix() in ('usr/bin/hornet-link','usr/bin/hornet-ping','usr/bin/hornet-usage'):
             shutil.copyfile(p,dest)
             dest.chmod(0o755)
             continue

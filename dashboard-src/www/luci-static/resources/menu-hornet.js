@@ -81,6 +81,7 @@ let routerTimezone;
 const callMounts = rpc.declare({ object: 'luci', method: 'getMountPoints', expect: { result: [] } });
 const provider = {
     mounts: () => callMounts(),
+    usage: () => fs.exec_direct('/usr/bin/hornet-usage', []),
     ping: () => fs.exec_direct('/usr/bin/hornet-ping', []),
     link: () => fs.exec_direct('/usr/bin/hornet-link', []),
 	phoneNumber: async () => {

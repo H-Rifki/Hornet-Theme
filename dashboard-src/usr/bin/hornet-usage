@@ -1,0 +1,6 @@
+#!/bin/sh
+# Read-only summary. No interface, file or command supplied by the browser.
+[ "$#" -eq 0 ] || exit 2
+[ -x /usr/bin/vnstat ] || exit 1
+export LC_ALL=C
+exec /usr/bin/vnstat --json s

@@ -59,6 +59,7 @@
         "/sys/class/thermal/thermal_zone0/temp": [
           "read"
         ],
+        "/usr/bin/hornet-usage": ["exec"],
         "/usr/bin/hornet-ping": ["exec"],
         "/usr/bin/hornet-link": [
           "exec"

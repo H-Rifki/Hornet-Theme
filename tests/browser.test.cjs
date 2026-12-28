@@ -24,7 +24,11 @@ const assets=path.join(root,'www/luci-static/hornet');
    let bytes=1000000;window.ms=17.9;window.pings=window.samples=0;
    const ifs=[{interface:'wwan',up:true,l3_device:'wwan0_1',route:[{target:'0.0.0.0',mask:0}]},{interface:'wan',up:true,device:'eth0'},{interface:'lan',up:true,device:'br-lan','ipv4-address':[{address:'192.168.1.1'}]}];
    ifs.push({interface:'wan6',up:true,l3_device:'eth0'}, {interface:'vpn',up:true,l3_device:'wg0',route:[{target:'0.0.0.0',mask:0}]});
-   const p={mounts:async()=>[{mount:'/overlay',size:186*1048576,avail:177*1048576},{mount:'/tmp',size:800*1048576,avail:743*1048576}],ping:async()=>{window.pings++;return 'ping='+window.ms},link:async()=>{window.samples++;if(window.delay)await new Promise(r=>window.resume=r);return JSON.stringify(window.radio||{type:'NSA',lte_rsrp:-91,nr5g_rsrp:-100})},board:async()=>({hostname:'HornetWRT',model:'Arcadyan AW1000 Gen1',kernel:'6.12.112',release:{description:'HornetWRT Gen1',target:'qualcommax/ipq807x'}}),phoneNumber:async()=>null,interfaces:async()=>ifs,wireless:async()=>({radio0:{up:true,interfaces:[{ifname:'wlan0',config:{ssid:'HornetWRT'}}]}}),neighbors:async()=>'',stations:async()=>[{mac:'aa:bb:cc:dd:ee:ff'}],devStats:async()=>({rx_bytes:bytes+=200000,tx_bytes:bytes+=10000}),info:async()=>({uptime:321,memory:{total:1000,free:350}}),cpuStat:async()=> 'cpu  10 0 10 80 0 0 0 0\n',connections:async()=>42,temperature:async()=>40};
+   window.usageData={jsonversion:'2',interfaces:[
+    {name:'br-lan',traffic:{total:{rx:999,tx:999}}},
+    {name:'wwan0_1',updated:{timestamp:Math.floor(Date.now()/1000)-7200},traffic:{total:{rx:Math.round(123.75*2**30),tx:Math.round(45.5*2**30)}}}
+   ]};
+   const p={usage:async()=>JSON.stringify(window.usageData),mounts:async()=>[{mount:'/overlay',size:186*1048576,avail:177*1048576},{mount:'/tmp',size:800*1048576,avail:743*1048576}],ping:async()=>{window.pings++;return 'ping='+window.ms},link:async()=>{window.samples++;if(window.delay)await new Promise(r=>window.resume=r);return JSON.stringify(window.radio||{type:'NSA',lte_rsrp:-91,nr5g_rsrp:-100})},board:async()=>({hostname:'HornetWRT',model:'Arcadyan AW1000 Gen1',kernel:'6.12.112',release:{description:'HornetWRT Gen1',target:'qualcommax/ipq807x'}}),phoneNumber:async()=>null,interfaces:async()=>ifs,wireless:async()=>({radio0:{up:true,interfaces:[{ifname:'wlan0',config:{ssid:'HornetWRT'}}]}}),neighbors:async()=>'',stations:async()=>[{mac:'aa:bb:cc:dd:ee:ff'}],devStats:async()=>({rx_bytes:bytes+=200000,tx_bytes:bytes+=10000}),info:async()=>({uptime:321,memory:{total:1000,free:350}}),cpuStat:async()=> 'cpu  10 0 10 80 0 0 0 0\n',connections:async()=>42,temperature:async()=>40};
    window.Hornet.mount(document.getElementById('host'),p,{urls:{wireless:'#wireless',network:'#network'}});
   });
   await page.locator('.hgrid>.h-system').waitFor();
@@ -98,7 +102,16 @@ const assets=path.join(root,'www/luci-static/hornet');
   }
   // Keep device labels, transfer totals and graph preferences independent.
   const usage=page.getByLabel('Usage period'),duration=page.getByLabel('Graph duration');
-  assert.equal(await usage.inputValue(),'Current Session');
+  assert.equal(await usage.inputValue(),'All Time');
+  const sum=page.locator('.hn-sum strong');
+  assert.equal(await sum.innerText(),'169.25 GiB');
+  assert.match(await page.locator('.hn-note').innerText(),/over 1h old/);
+  await page.evaluate(()=>{window.savedUsage=window.usageData;window.usageData={jsonversion:'2',interfaces:[]};document.dispatchEvent(new Event('visibilitychange'))});
+  await page.waitForFunction(()=>document.querySelector('.hn-sum strong').textContent==='—');
+  await page.evaluate(()=>{window.usageData=window.savedUsage;document.dispatchEvent(new Event('visibilitychange'))});
+  await page.waitForFunction(()=>document.querySelector('.hn-sum strong').textContent==='169.25 GiB');
+  await usage.selectOption('Current Session');
+  assert.notEqual(await sum.innerText(),'169.25 GiB');
   assert.equal(await page.locator('.h-transfer svg.hplot,.h-transfer .hplot').count(),0);
   await page.waitForFunction(()=>document.querySelector('.hn-sum strong').textContent!=='—');
   const selectMode=async name=>page.getByRole('button',{name,exact:true}).click();
@@ -127,7 +140,7 @@ const assets=path.join(root,'www/luci-static/hornet');
   assert(await page.getByText('Edit interfaces').isVisible());
   await selectMode('Auto');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-  console.log('PASS V1.0.4: periods, summary, four modes and unique WAN devices');
+  console.log('PASS V1.0.5: periods, summary, four modes and unique WAN devices');
   const cards=()=>page.locator('.hgrid>.hpanel').evaluateAll(nodes=>nodes.map(n=>n.dataset.lightKey));
   const initial=['transfer','system','health','storage','interfaces','traffic','wifi','quick'];
   assert.deepEqual(await cards(),initial);

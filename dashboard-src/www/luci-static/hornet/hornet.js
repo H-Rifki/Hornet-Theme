@@ -207,11 +207,16 @@ function amount(n){
  return num(n/1000**i)+' '+['B','KB','MB','GB','TB'][i]
 }
 function dayKey(date){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')}
-function summary(card){
+function recordedAmount(n){
+ if(!Number.isFinite(n))return '—';
+ const i=Math.min(5,Math.floor(Math.log2(Math.max(n,1))/10));
+ return num(n/1024**i)+' '+['B','KiB','MiB','GiB','TiB','PiB'][i]
+}
+function summary(card,readUsage){
  const head=el('div','hn-usage-head'),name=el('strong','','—'),sum=el('div','hn-sum'),result=el('strong','','—'),note=el('small','hn-note');
  const date=el('input','hn-select');date.type='date';date.value=dayKey(new Date());date.setAttribute('aria-label','Custom Date');date.hidden=true;
  const options=['Current Session','Today','Yesterday','This Week','This Month','Custom Date'];
- const period=selectBox('Usage period',options.map(n=>[n,n]),options[0],render);
+ const period=selectBox('Usage period',['All Time',...options].map(n=>[n,n]),'All Time',render);
  head.append(name,period);card.append(head,date);
  const cells=['Download','Upload'].map((label,i)=>{
   const cell=el('div',i?'h-up':'h-down'),title=el('div','hline'),rate=el('b','hvalue','—'),total=el('small','hhint','—');
@@ -219,6 +224,15 @@ function summary(card){
  });
  sum.append(el('span','','Total usage'),result);card.append(sum,note);
  let last,device,days={},key='',previous,dirty=false,flushed=0,failed=false;
+ let records=[],unavailable=true;
+ if(readUsage)every(60000,async()=>{
+  const raw=await safe(readUsage);
+  let data;
+  try{data=typeof raw==='string'?JSON.parse(raw):raw}catch{}
+  unavailable=!Array.isArray(data?.interfaces)||String(data.jsonversion)!=='2';
+  if(!unavailable)records=data.interfaces;
+  render()
+ });
  function flush(){
   if(!dirty)return;
   try{localStorage.setItem(key,JSON.stringify(days));dirty=false;failed=false;flushed=Date.now()}catch{failed=true}
@@ -235,7 +249,16 @@ function summary(card){
   const index=options.indexOf(period.value),now=new Date(),today=dayKey(now);
   date.hidden=index!==5;date.max=today;
   let values=last?[last.rx,last.tx]:[];
-  if(index>0){
+  if(index===-1){
+   const entry=records.find(row=>row?.name===device),total=entry?.traffic?.total;
+   values=[total?.rx,total?.tx];
+   if(!values.every(n=>Number.isSafeInteger(n)&&n>=0))values=[];
+   const stamp=Number(entry?.updated?.timestamp)*1000;
+   const valid=Number.isFinite(stamp)&&stamp>0&&stamp<8.64e15;
+   const warning=unavailable?'vnStat unavailable':!values.length?'No vnStat data for this WAN':
+    !valid?'Update time unknown':now-stamp>3600000?'Last record over 1h old':stamp-now>300000?'Check router clock':'';
+   note.textContent=[valid?'vnStat · '+new Date(stamp).toLocaleString(lang):'',warning].filter(Boolean).join(' · ');
+  }else if(index>0){
    if(index===2)now.setDate(now.getDate()-1);
    if(index===3)now.setDate(now.getDate()-(now.getDay()+6)%7);
    if(index===4)now.setDate(1);
@@ -243,13 +266,14 @@ function summary(card){
    const found=Object.entries(days).filter(([d,r])=>d>=start&&d<=end&&r.samples>0);
    values=found.length?[0,1].map(i=>found.reduce((n,[,r])=>n+r.bytes[i],0)):[]
   }
-  note.textContent=index?(values.length?'Partial history · observed in this browser':'No recorded data')+(failed?' · Storage unavailable':''):'';
+  const format=index===-1?recordedAmount:amount;
+  if(index!==-1)note.textContent=index?(values.length?'Partial history · observed in this browser':'No recorded data')+(failed?' · Storage unavailable':''):'';
   cells.forEach(({rate,total},i)=>{
    const v=i?last?.b:last?.a;
    if(Number.isFinite(v))rate.replaceChildren(num(v),el('small','','Mbps'));else rate.textContent='—';
-   total.textContent='Total  '+amount(values[i])
+   total.textContent='Total  '+format(values[i])
   });
-  result.textContent=amount(values[0]+values[1])
+  result.textContent=format(values[0]+values[1])
  }
  date.onchange=render;
  return (link,m,now)=>{
@@ -286,7 +310,7 @@ function mount(host,p,{urls}){
   let card=cards[k]=el('section','hpanel h-'+k),head=el('div','hline');
   card.dataset.lightKey=k;
   if(k==='transfer'){
-   updateSummary=summary(card);
+   updateSummary=summary(card,p.usage);
    continue
   }
   head.append(el('strong','',t(titles[k])));body[k]=el('div','hbody');card.append(head,body[k]);
@@ -627,7 +651,7 @@ function paint(p){
  s.setProperty('--accent',p.accent);
  s.setProperty('--ink',rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>142?'#111':'#fff');
  s.setProperty('--panel-alpha',String(p.glass?1-p.transparency/100:1));
- s.setProperty('--wall',p.background?'url("'+p.background+'")':'url(/luci-static/hornet/hornet.png?v=1.0.4)');
+ s.setProperty('--wall',p.background?'url("'+p.background+'")':'url(/luci-static/hornet/hornet.png?v=1.0.5)');
  s.setProperty('--sweep',p.lights.on?'repeating-conic-gradient(from var(--hn-angle),transparent 0deg,'+p.lights.color+' 8deg,transparent 16deg '+360/p.lights.count+'deg)':'none');
  s.setProperty('--period',13/p.lights.speed+'s');
  spark()

@@ -1,5 +1,11 @@
 # Hornet Theme
 
+## V1.0.5
+
+- All Time sebagai pilihan lalai. Jumlah penggunaan WAN daripada vnStat 2 dengan masa rekod terakhir dan amaran rekod lama.
+- Current Session dan kelajuan langsung dikekalkan. Tiada perubahan kepada pangkalan data modem.
+- Memerlukan vnStat 2 dengan rekod WAN dalam storan kekal untuk jumlah merentasi reboot.
+
 ## V1.0.4
 
 - Live Ping setiap 1 saat, bar isyarat dan rangkaian setiap 3 saat semasa Overview kelihatan. Sela sama untuk Performance ON dan OFF.

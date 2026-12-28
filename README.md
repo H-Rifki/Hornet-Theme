@@ -1,8 +1,14 @@
-# Hornet Theme V1.0.4
+# Hornet Theme V1.0.5
 
 Tema LuCI untuk OpenWrt dengan paparan penggunaan WAN, suhu penghala dan ruang storan.
 
-**[Video simulasi V1.0.1](https://github.com/H-Rifki/Hornet-Theme/raw/V1.0.4/docs/V1.0.1/Hornet-Preview.mp4)** · [8 gambar HD](docs/V1.0.1/Hornet-8-Paparan.zip) · [Muat turun V1.0.4](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.4) · [Pemasangan SSH](#pemasangan-ssh)
+**[Video simulasi V1.0.1](https://github.com/H-Rifki/Hornet-Theme/raw/V1.0.5/docs/V1.0.1/Hornet-Preview.mp4)** · [8 gambar HD](docs/V1.0.1/Hornet-8-Paparan.zip) · [Muat turun V1.0.5](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.5) · [Pemasangan SSH](#pemasangan-ssh)
+
+## Total usage · V1.0.5
+
+**All Time** memaparkan jumlah muat turun dan muat naik vnStat 2 untuk peranti WAN aktif. Tema membaca ringkasan setiap 60 saat ketika Overview dibuka. Rekod merentasi reboot bergantung pada pangkalan data vnStat yang disimpan dalam storan kekal. Semak tarikh rekod dan status vnstatd jika data lama. Tema tidak memasang vnStat, menukar tetapan atau menulis ke pangkalan datanya.
+
+**Current Session** memaparkan kaunter semasa. Kelajuan Mbps sentiasa menggunakan bacaan langsung. Jika rekod tiada, All Time memaparkan tanda —. Pilihan tarikh menggunakan sejarah separa pelayar.
 
 ## Live Ping dan bar isyarat · V1.0.4
 
@@ -77,7 +83,7 @@ Galeri dan video V1.0.1 di atas ialah simulasi reka bentuk. Nilai, ikon dan susu
 
 ## Pemasangan SSH
 
-Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootstrap dan akses Internet. Simpan perubahan LuCI sebelum memasang. Pastikan sesi SSH kekal terbuka sehingga LuCI boleh dimuat semula. Pemasang memilih IPK atau APK, menyemak SHA-256 pakej daripada keluaran V1.0.4, mengaktifkan Hornet dan memulakan semula rpcd. APK tidak ditandatangani dan dipasang dengan --allow-untrusted. Jalankan hanya jika anda mempercayai sumber ini.
+Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootstrap dan akses Internet. Simpan perubahan LuCI sebelum memasang. Pastikan sesi SSH kekal terbuka sehingga LuCI boleh dimuat semula. Pemasang memilih IPK atau APK, menyemak SHA-256 pakej daripada keluaran V1.0.5, mengaktifkan Hornet dan memulakan semula rpcd. APK tidak ditandatangani dan dipasang dengan --allow-untrusted. Jalankan hanya jika anda mempercayai sumber ini.
 
 ```sh
 (
@@ -85,18 +91,18 @@ Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootst
   umask 077
   f=$(mktemp /tmp/hornet-install.XXXXXX)
   trap 'rm -f "$f"' EXIT
-  url=https://github.com/H-Rifki/Hornet-Theme/releases/download/V1.0.4/install.sh
+  url=https://github.com/H-Rifki/Hornet-Theme/releases/download/V1.0.5/install.sh
   if ! command -v curl >/dev/null || ! curl -fsSL --proto '=https' --retry 3 --connect-timeout 15 --max-time 180 -o "$f" "$url"; then
     wget -T 30 -O "$f" "$url"
   fi
-  printf '%s  %s\n' 'faeea1ad03e5b8260ed59aef4111e1009eae6cfe55923b5243d1718eee1029f9' "$f" | sha256sum -c -
+  printf '%s  %s\n' 'fbe4e89f012c5004bba0e220c4692ffbfc72f73742124a79d6e46427532cfaed' "$f" | sha256sum -c -
   sh "$f"
 )
 ```
 
-Jika berjaya, terminal memaparkan **Hornet Theme V1.0.4 aktif**. Muat semula LuCI. Jika GitHub timeout, muat turun install.sh, SHA256SUMS dan pakej yang sepadan daripada [keluaran V1.0.4](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.4), pindahkan ke direktori yang sama di modem dan jalankan `sh install.sh local`. Kemas kini indeks pengurus pakej masih memerlukan akses ke repositori firmware.
+Jika berjaya, terminal memaparkan **Hornet Theme V1.0.5 aktif**. Muat semula LuCI. Jika GitHub timeout, muat turun install.sh, SHA256SUMS dan pakej yang sepadan daripada [keluaran V1.0.5](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.5), pindahkan ke direktori yang sama di modem dan jalankan `sh install.sh local`. Kemas kini indeks pengurus pakej masih memerlukan akses ke repositori firmware.
 
-Gunakan aset daripada Releases. Pakej lama di akar repo ialah bahan binaan. Pakej V1.0.4 memerlukan LuCI ucode dan belum diuji pada modem fizikal. Jangan pasang pada LuCI lama berasaskan Lua sahaja.
+Gunakan aset daripada Releases. Pakej lama di akar repo ialah bahan binaan. Pakej V1.0.5 memerlukan LuCI ucode dan belum diuji pada modem fizikal. Jangan pasang pada LuCI lama berasaskan Lua sahaja.
 
 ## Pemulihan Bootstrap
 
