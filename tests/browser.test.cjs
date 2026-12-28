@@ -28,7 +28,7 @@ const assets=path.join(root,'www/luci-static/hornet');
     {name:'br-lan',traffic:{total:{rx:999,tx:999}}},
     {name:'wwan0_1',updated:{timestamp:Math.floor(Date.now()/1000)-7200},traffic:{total:{rx:Math.round(123.75*2**30),tx:Math.round(45.5*2**30)}}}
    ]};
-   const p={usage:async()=>JSON.stringify(window.usageData),mounts:async()=>[{mount:'/overlay',size:186*1048576,avail:177*1048576},{mount:'/tmp',size:800*1048576,avail:743*1048576}],ping:async()=>{window.pings++;return 'ping='+window.ms},link:async()=>{window.samples++;if(window.delay)await new Promise(r=>window.resume=r);return JSON.stringify(window.radio||{type:'NSA',lte_rsrp:-91,nr5g_rsrp:-100})},board:async()=>({hostname:'HornetWRT',model:'Arcadyan AW1000 Gen1',kernel:'6.12.112',release:{description:'HornetWRT Gen1',target:'qualcommax/ipq807x'}}),phoneNumber:async()=>null,interfaces:async()=>ifs,wireless:async()=>({radio0:{up:true,interfaces:[{ifname:'wlan0',config:{ssid:'HornetWRT'}}]}}),neighbors:async()=>'',stations:async()=>[{mac:'aa:bb:cc:dd:ee:ff'}],devStats:async()=>({rx_bytes:bytes+=200000,tx_bytes:bytes+=10000}),info:async()=>({uptime:321,memory:{total:1000,free:350}}),cpuStat:async()=> 'cpu  10 0 10 80 0 0 0 0\n',connections:async()=>42,temperature:async()=>40};
+   const p={usage:async()=>JSON.stringify(window.usageData),mounts:async()=>[{mount:'/overlay',size:186*1048576,avail:177*1048576},{mount:'/tmp',size:800*1048576,avail:743*1048576}],ping:async()=>{window.pings++;return 'ping='+window.ms},link:async()=>{window.samples++;if(window.delay)await new Promise(r=>window.resume=r);return JSON.stringify(window.radio||{type:'NSA',lte_rsrp:-91,nr5g_rsrp:-100})},board:async()=>({hostname:'HornetWRT',model:'Arcadyan AW1000 Gen1',kernel:'6.12.112',release:{description:'HornetWRT Gen1',target:'qualcommax/ipq807x'}}),phoneNumber:async()=>null,interfaces:async()=>ifs,wireless:async()=>({radio0:{up:true,interfaces:[{ifname:'wlan0',config:{ssid:'HornetWRT'}}]}}),neighbors:async()=>'',stations:async()=>[{mac:'aa:bb:cc:dd:ee:ff'}],devStats:async()=>window.resetCounters?{rx_bytes:0,tx_bytes:0}:({rx_bytes:bytes+=200000,tx_bytes:bytes+=10000}),info:async()=>({uptime:321,memory:{total:1000,free:350}}),cpuStat:async()=> 'cpu  10 0 10 80 0 0 0 0\n',connections:async()=>42,temperature:async()=>40};
    window.Hornet.mount(document.getElementById('host'),p,{urls:{wireless:'#wireless',network:'#network'}});
   });
   await page.locator('.hgrid>.h-system').waitFor();
@@ -112,6 +112,13 @@ const assets=path.join(root,'www/luci-static/hornet');
   await page.waitForFunction(()=>document.querySelector('.hn-sum strong').textContent==='169.25 GiB');
   await usage.selectOption('Current Session');
   assert.notEqual(await sum.innerText(),'169.25 GiB');
+  // Simulate interface reset without losing the device database.
+  await page.evaluate(()=>{window.resetCounters=true;document.dispatchEvent(new Event('visibilitychange'))});
+  await page.waitForFunction(()=>document.querySelector('.hn-sum strong').textContent==='0 B');
+  await usage.selectOption('All Time');
+  assert.equal(await sum.innerText(),'169.25 GiB');
+  await page.evaluate(()=>{window.resetCounters=false;document.dispatchEvent(new Event('visibilitychange'))});
+  await usage.selectOption('Current Session');
   assert.equal(await page.locator('.h-transfer svg.hplot,.h-transfer .hplot').count(),0);
   await page.waitForFunction(()=>document.querySelector('.hn-sum strong').textContent!=='—');
   const selectMode=async name=>page.getByRole('button',{name,exact:true}).click();
