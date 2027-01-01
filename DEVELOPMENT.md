@@ -1,28 +1,28 @@
-# Rekod pembangunan Hornet Theme
+# Hornet Theme development record
 
-## 1.0.0-r6 · 22 Disember 2026
+## 1.0.0-r6 · 22 December 2026
 
-Asas [r5](https://github.com/H-Rifki/Hornet-Theme/commit/88aee1054b034503f20ef07fec2e3682cb52b7b7). Susunan kad dan pilihan tema kekal. Kod dan skrip binaan disimpan bersama keluaran.
+Based on [r5](https://github.com/H-Rifki/Hornet-Theme/commit/88aee1054b034503f20ef07fec2e3682cb52b7b7). The layout and theme options remain intact.
 
-1. Dalam dashboard-src/www/luci-static/hornet/hornet.js, fungsi summary menggunakan nilai rx_bytes dan tx_bytes daripada peranti WAN utama. Kadar Mbps ialah perubahan bait × 0.008 dibahagi tempoh dalam milisaat. Jika kaunter turun, titik pertama sesi seterusnya tidak mempunyai kadar.
-2. Sejarah penggunaan mengumpulkan perbezaan kaunter bagi sampel bersebelahan pada hari yang sama, sela kurang empat saat dan peranti yang sama. Hari mengikut waktu pelayar. Minggu bermula Isnin. Custom Date memilih satu tarikh. Pelayar menyimpan sehingga 366 hari yang mempunyai rekod bagi setiap peranti, biasanya setiap 15 saat dan semasa halaman disembunyikan. Padam data laman untuk memadam rekod. Tiada perkhidmatan atau tulisan berkala pada storan modem ditambah.
-3. Satu kitaran bacaan sesaat dikongsi oleh ringkasan dan graf. Set peranti mengelakkan RPC berulang. All WAN memilih sambungan aktif berdasarkan nama WAN atau laluan lalai, menapis nama LAN dan protokol terowong lazim, kemudian menyatukan nama peranti L3 yang sama. Ini anggaran bagi konfigurasi kompleks seperti VLAN bersarang, peranti bertindan atau VPN bernama khas. Semak senarai sambungan. Mod manual memilih antara muka logik LuCI.
-4. Graf menyimpan sehingga 930 sampel dalam memori untuk 15 minit terkini, mengumpulkan purata mengikut masa dan melukis lengkung SVG. Data graf bermula semula ketika halaman dimuat semula. Tempoh, mod serta pilihan manual disimpan dalam hornet.seconds, hornet.mode dan hornet.manual. Ringkasan atas kekal pada WAN utama apabila pengguna menukar graf.
-5. Semak footer.ut pada log masuk dan halaman biasa. Gunakan versi daripada LuCI tanpa teks branch atau nombor firmware tetap.
-6. Jalankan arahan binaan di bawah serta python3 tests/installer.py. Ujian pelayar merangkumi pilihan tempoh, empat mod, penapisan VPN dan alias WAN, sejarah kosong, kad r5, skrin telefon dan desktop. Ujian pemasang menggunakan perintah pengganti dalam direktori sementara untuk opkg dan apk serta penolakan checksum salah. GitHub Actions [theme-r6.yml](.github/workflows/theme-r6.yml) membina pakej dan menerbitkan nota daripada CHANGELOG.md pada main. Semak aset keluaran dan uji pada perkakasan sebelum penggunaan meluas.
+1. In dashboard-src/www/luci-static/hornet/hornet.js, summary reads rx_bytes and tx_bytes on the primary WAN. Mbps equals the byte delta times 0.008 divided by elapsed milliseconds. A counter reset starts a new session without an initial rate.
+2. History uses adjacent samples less than four seconds apart on the same device and browser-local day. Weeks begin on Monday. Custom Date selects a single date. The browser retains up to 366 recorded days per device, saving about every 15 seconds and on hide. Clear site data to erase it. No periodic modem writes are needed.
+3. Summary and graphs share a one-second poll with deduplicated RPC calls. All WAN uses names and default routes, excludes common LAN and tunnel protocols and counts each L3 device once. Check stacked interfaces, nested VLANs and custom VPN names manually. Manual mode uses logical LuCI interfaces.
+4. Graphs keep up to 930 samples over 15 minutes, average by time and render SVG curves. Reload clears graph data. hornet.seconds, hornet.mode and hornet.manual retain choices. The summary stays on the primary WAN.
+5. Verify footer.ut on login and normal pages using LuCI version data without hardcoded branch or firmware strings.
+6. Run the commands below and `python3 tests/installer.py`. Cover time ranges, four graph modes, VPN and alias filtering, empty history, r5 cards and both screen sizes. The installer tests mock both package managers in temporary directories and reject bad checksums.
 
-## 1.0.0-r5 · 22 Disember 2026
+## 1.0.0-r5 · 22 December 2026
 
-1. Sumber r4 diambil daripada tag [v1.0.0-r4](https://github.com/H-Rifki/Hornet-Theme/tree/v1.0.0-r4), komit 2ddece3. Binaan IPK r4 tempatan sepadan dengan SHA-256 keluaran asal `7bf6826cd6d8ca672d391e464b4a0fedd1c4132fc9afbcbe3c4e870c972ebf7a`.
-2. Kekalkan IPK r3 dalam akar repositori sebagai asas yang disemak melalui SHA-256. Skrip mengekstrak aset asal termasuk logo, shell LuCI dan skrip pemasangan. Fail dalam `dashboard-src/` menggantikan fail yang sepadan. Jangan gunakan pakej r3 untuk memasang r5.
-3. Edit `www/luci-static/hornet/hornet.js` dan `hornet.css` di dalam direktori sumber. Pautan System dan ikon palet berkongsi dialog. Footer menggunakan objek version daripada LuCI. Tiada nombor firmware dikodkan dalam tema.
-4. `hornet.layout.2` menyimpan susunan. Susunan lalai lama dikenal pasti sebelum penukaran. `hornet.theme.1` menyimpan warna, imej JPEG yang dikecilkan sehingga 1440 piksel pada sisi terpanjang, ketelusan dan cahaya. Mod gelap menggunakan tetapan shell. Pilihan disimpan dalam pelayar bagi setiap origin. Tiada gambar dihantar ke modem.
-5. Cahaya bergerak pada laluan CSS mengikut bucu kad. Satu pusingan pada 1× mengambil 13 saat. Bilangan maksimum ialah 10 per kad Overview. Kawalan navigasi menggunakan satu cahaya bagi mengurangkan beban. Pengguna yang memilih reduced motion mendapat paparan statik.
-6. Jalankan ujian tempatan dan [semak GitHub Actions](https://github.com/H-Rifki/Hornet-Theme/actions/workflows/theme-r6.yml). Cabang pembangunan hanya membina artifak. Pada main, selepas ujian berjaya, kerja release menerbitkan IPK, APK, SHA256SUMS dan pemasang mengikut versi. Nota keluaran diambil daripada CHANGELOG.md.
+1. [r4](https://github.com/H-Rifki/Hornet-Theme/tree/v1.0.0-r4) at 2ddece3 produced the release IPK SHA-256 `7bf6826cd6d8ca672d391e464b4a0fedd1c4132fc9afbcbe3c4e870c972ebf7a`.
+2. Retain the checksum-verified r3 IPK in the repository root. The builder extracts the original logo, LuCI shell and scripts and overlays dashboard-src.
+3. Edit hornet.js and hornet.css under www/luci-static/hornet. The System link and palette share a dialog. The footer reads the LuCI version object.
+4. hornet.layout.2 holds the card order and recognizes the previous default. hornet.theme.1 holds colors, JPEGs scaled to 1440 pixels on the long edge, opacity and lights. Dark mode uses the shell. Preferences remain local to the browser origin. Images stay off the modem.
+5. CSS paths follow card corners. One cycle takes 13 seconds at 1×. Overview supports ten lights per card. Navigation uses one.
+6. Run tests locally and check [Actions](https://github.com/H-Rifki/Hornet-Theme/actions). Development branches produce artifacts. Review release logic on main.
 
-## Bina semula
+## Rebuild
 
-Gunakan salinan kerja bersih, Python 3.12, Node.js 22, Docker dan direktori candidate yang belum wujud.
+Start with a clean checkout, Python 3.12, Node.js 22, Docker and a fresh candidate directory.
 
 ```sh
 set -eu
@@ -37,11 +37,11 @@ docker run --rm -v "$PWD:/work" -w /work alpine:3.23 sh scripts/build-apk.sh can
 (cd candidate && sha256sum -c SHA256SUMS)
 ```
 
-Ujian menggunakan data RPC simulasi, lebar 320, 390 dan 1280 piksel, susunan lama, had graf, data rosak atau tiada, seretan, anak panah, pilihan gambar serta simpan dan batal. Tangkapan skrin ujian terdapat dalam candidate/screenshots.
+Tests use simulated RPC responses at 320, 390 and 1280 pixels. Check old layouts, navigation, images, save and cancel. Screenshots go in candidate/screenshots.
 
-## Sebelum keluaran seterusnya
+## Before release
 
-- Buka cabang pembangunan daripada main. Ubah nombor versi pada header.ut, usr/share/hornet/version, kedua-dua skrip binaan, pemasang dan aliran kerja. Semak pencetus cabang, nama artifak, tag dan sempadan nota keluaran.
-- Tambah entri terkini di atas CHANGELOG.md. Kemas kini README termasuk SHA-256 pemasang. Kekalkan hash asas r3 melainkan proses binaan turut ditukar.
-- Semak selepas pemasangan dan naik taraf pada peranti ujian opkg dan apk. Uji log masuk, pilihan tema, kekekalan tetapan selepas muat semula, mod cerah dan gelap, penggunaan CPU pada 10 cahaya, versi footer dan pemulihan Bootstrap. Ujian perkakasan ini masih belum disahkan untuk r5.
-- Pastikan keempat-empat aset tersedia di GitHub Releases. Jangan timpa tag yang telah diterbitkan. Rekod pembetulan pada versi seterusnya.
+- Branch from main. Update header.ut, usr/share/hornet/version, both build scripts, installer and workflow. Check triggers, artifact names, tags and release note boundaries.
+- Add a changelog entry and update the README and installer digest. Retain the r3 digest unless the build changes.
+- Verify opkg and apk installs and upgrades, login, preferences after reload, light and dark modes, CPU use with ten lights, footer and Bootstrap recovery. Hardware validation for r5 remains pending.
+- Verify all four release assets. Publish fixes under a new version and keep existing tags intact.

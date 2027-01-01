@@ -3,25 +3,25 @@
 set -eu
 umask 077
 fail() { echo "$*" >&2; exit 1; }
-[ "$(id -u)" = 0 ] || fail "Gunakan SSH root."
-[ -r /etc/openwrt_release ] && [ -d /usr/share/ucode/luci/template/themes ] || fail "Perlu OpenWrt dengan LuCI ucode."
-command -v sha256sum >/dev/null || fail "sha256sum diperlukan."
-command -v uci >/dev/null || fail "uci diperlukan."
-[ -z "$(uci -q changes luci)" ] || fail "Simpan atau batalkan perubahan LuCI dahulu."
-old=$(uci -q get luci.main.mediaurlbase) || fail "Tema LuCI semasa tidak ditemui."
+[ "$(id -u)" = 0 ] || fail "Use a root SSH session."
+[ -r /etc/openwrt_release ] && [ -d /usr/share/ucode/luci/template/themes ] || fail "OpenWrt with ucode-based LuCI is required."
+command -v sha256sum >/dev/null || fail "sha256sum is required."
+command -v uci >/dev/null || fail "uci is required."
+[ -z "$(uci -q changes luci)" ] || fail "Save or discard pending LuCI changes first."
+old=$(uci -q get luci.main.mediaurlbase) || fail "Cannot find the current LuCI theme."
 fallback=$old
 if [ "$old" = /luci-static/hornet ]; then fallback=/luci-static/bootstrap; fi
-[ -r "/usr/share/ucode/luci/template/themes/${fallback##*/}/header.ut" ] && [ -d "/www$fallback" ] || fail "Pastikan tema sandaran tersedia dahulu."
+[ -r "/usr/share/ucode/luci/template/themes/${fallback##*/}/header.ut" ] && [ -d "/www$fallback" ] || fail "Install a fallback theme first."
 if command -v apk >/dev/null && command -v opkg >/dev/null; then
- fail "Kedua-dua apk dan opkg ditemui. Semak firmware dahulu."
+ fail "Both apk and opkg were found. Check the firmware before continuing."
 elif command -v apk >/dev/null; then
  pm=apk
  file=luci-theme-hornet-1.0.5.apk
 elif command -v opkg >/dev/null; then
  pm=opkg
  file=luci-theme-hornet_1.0.5_all.ipk
-else fail "Tiada apk atau opkg."; fi
-echo "Pakej $file. Tema sandaran $fallback."
+else fail "Neither apk nor opkg was found."; fi
+echo "Package $file. Fallback theme $fallback."
 tmp=$(mktemp -d /tmp/hornet.XXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' INT TERM HUP
@@ -35,24 +35,24 @@ download() {
 }
 case "${1:-online}" in
  local) cp "$(dirname "$0")/$file" "$pkg"; cp "$(dirname "$0")/SHA256SUMS" "$tmp/SHA256SUMS" ;;
- online) download SHA256SUMS && download "$file" || fail "Gagal memuat turun keluaran V1.0.5." ;;
- *) fail "Gunakan sh install.sh atau sh install.sh local" ;;
+ online) download SHA256SUMS && download "$file" || fail "Could not download release V1.0.5." ;;
+ *) fail "Run sh install.sh or sh install.sh local" ;;
 esac
 hash=$(awk -v name="$file" '$2==name {print $1}' "$tmp/SHA256SUMS")
-[ "${#hash}" = 64 ] || fail "SHA256 tiada atau tidak sah."
-printf '%s  %s\n' "$hash" "$pkg" | sha256sum -c - || fail "SHA256 tidak sepadan."
+[ "${#hash}" = 64 ] || fail "Missing or invalid SHA-256 checksum."
+printf '%s  %s\n' "$hash" "$pkg" | sha256sum -c - || fail "SHA-256 checksum mismatch."
 restore() {
  uci set "luci.main.mediaurlbase=$fallback" && uci commit luci
  rm -f /tmp/luci-indexcache /tmp/luci-indexcache.*
  /etc/init.d/rpcd restart || :
- fail "Pemasangan gagal. Semak status pakej dan tema sandaran $fallback."
+ fail "Installation failed. Check package status and fallback theme $fallback."
 }
 if [ "$pm" = apk ]; then
- apk update || fail "Semak Internet dan repositori apk."
+ apk update || fail "Check Internet access and the package repository for apk."
  apk add --allow-untrusted "$pkg" || restore
  apk info -e luci-theme-hornet >/dev/null || restore
 else
- opkg update || fail "Semak Internet dan repositori opkg."
+ opkg update || fail "Check Internet access and the package repository for opkg."
  opkg install "$pkg" || restore
  opkg status luci-theme-hornet | grep -q '^Status: .* installed$' || restore
 fi
@@ -60,7 +60,14 @@ fi
 for f in /usr/share/ucode/luci/template/themes/hornet/header.ut /www/luci-static/resources/menu-hornet.js /www/luci-static/hornet/hornet.css /www/luci-static/hornet/hornet.js; do
  [ -s "$f" ] || restore
 done
+# Keep an explicit language preference on upgrade.
+case "$(uci -q get luci.main.lang || :)" in
+ ''|auto) uci set luci.main.lang=en || restore ;;
+esac
+if [ -z "$(uci -q get luci.main.hornet_ui_lang || :)" ]; then
+ uci set luci.main.hornet_ui_lang=en || restore
+fi
 uci set luci.main.mediaurlbase=/luci-static/hornet && uci commit luci || restore
 rm -f /tmp/luci-indexcache /tmp/luci-indexcache.*
 /etc/init.d/rpcd restart || restore
-echo "Hornet Theme V1.0.5 aktif. Muat semula LuCI."
+echo "Hornet Theme V1.0.5 is active. Reload LuCI."

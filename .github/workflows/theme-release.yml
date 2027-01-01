@@ -73,6 +73,6 @@ jobs:
           cd dist
           sha256sum -c SHA256SUMS
           awk '/^## V/{if (++v==2) exit} {print}' ../CHANGELOG.md > notes.md
-          sed -n '/^## Pemasangan SSH$/,/^## /{ /^## /{ /^## Pemasangan SSH$/!d; }; p; }' ../README.md >> notes.md
+          sed -n '/^## SSH installation$/,/^## /{ /^## /{ /^## SSH installation$/!d; }; p; }' ../README.md >> notes.md
           grep -Fq '/releases/download/V1.0.5/install.sh' notes.md
           gh release create V1.0.5 --target "$GITHUB_SHA" --title "Hornet Theme V1.0.5" --notes-file notes.md *.ipk *.apk SHA256SUMS ../install.sh

@@ -1,89 +1,66 @@
 # Hornet Theme V1.0.5
 
-Tema LuCI untuk OpenWrt dengan paparan penggunaan WAN, suhu penghala dan ruang storan.
+An OpenWrt LuCI theme for WAN usage, router health and storage. The interface defaults to English. Use the language selector to change it.
 
-**[Video simulasi V1.0.1](https://github.com/H-Rifki/Hornet-Theme/raw/V1.0.5/docs/V1.0.1/Hornet-Preview.mp4)** · [8 gambar HD](docs/V1.0.1/Hornet-8-Paparan.zip) · [Muat turun V1.0.5](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.5) · [Pemasangan SSH](#pemasangan-ssh)
+[Simulation](https://github.com/H-Rifki/Hornet-Theme/raw/V1.0.5/docs/V1.0.1/Hornet-Preview.mp4) · [Eight HD screenshots](docs/V1.0.1/Hornet-8-Paparan.zip) · [Download V1.0.5](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.5) · [SSH installation](#ssh-installation)
 
 ## Total usage · V1.0.5
 
-**All Time** memaparkan jumlah muat turun dan muat naik vnStat 2 untuk peranti WAN aktif. Tema membaca ringkasan setiap 60 saat ketika Overview dibuka. Rekod merentasi reboot bergantung pada pangkalan data vnStat yang disimpan dalam storan kekal. Semak tarikh rekod dan status vnstatd jika data lama. Tema tidak memasang vnStat, menukar tetapan atau menulis ke pangkalan datanya.
+**All Time** reads vnStat 2 totals for the active WAN every 60 seconds while Overview is visible. For history across reboots, store the database persistently. Check the record date and vnstatd if readings look stale. The theme reads the summary without installing vnStat or writing to its database.
 
-**Current Session** memaparkan kaunter semasa. Kelajuan Mbps sentiasa menggunakan bacaan langsung. Jika rekod tiada, All Time memaparkan tanda —. Pilihan tarikh menggunakan sejarah separa pelayar.
+**Current Session** shows device counters. Mbps readings always use live data. A dash means no record is available. Date filters use partial browser history.
 
-## Live Ping dan bar isyarat · V1.0.4
+## Live Ping and signal bars · V1.0.4
 
-| Overview | Performance OFF | Performance ON |
-|---|---|---|
-| Ping ke 1.1.1.1 | 1 saat | 1 saat |
-| Isyarat dan jenis rangkaian | 3 saat | 3 saat |
-| Warna dinamik | Aktif | Aktif |
-| Animasi denyutan | Ikut tetapan gerakan | Mati |
+Both performance settings check 1.1.1.1 every second and update signal and network type every three seconds. Hidden tabs pause polling. Outstanding requests do not overlap. The modem may refresh more slowly.
 
-Semakan berhenti apabila tab tersembunyi dan bersambung apabila dibuka semula. Jika permintaan terdahulu masih berjalan, semakan yang sama dilangkau. Sumber modem mungkin mengemas kini data lebih perlahan.
-
-Ping menggunakan hijau mint (0–30 ms), hijau muda (31–60 ms), kuning (61–100 ms), jingga (101–150 ms) dan merah (>150 ms). Timeout bermaksud tiada balasan ping. Bar kelabu menandakan tiada bacaan sah. Label 3G, 4G, 4G+, 4G+5G, 5G atau 5G SA bergantung pada maklumat modem.
+Mint indicates 0–30 ms, light green 31–60 ms, yellow 61–100 ms, orange 101–150 ms and red above 150 ms. Timeout means no reply. Gray bars mean no valid reading. Network labels depend on modem reports.
 
 ## Performance Mode · V1.0.3
 
-| Fungsi | ON | OFF |
-|---|---|---|
-| Animasi sarang lebah | Mati | Aktif |
-| Cahaya sempadan kad | Mati | Aktif |
-| Animasi logo | Mati | Aktif |
-| Kesan kabur | Mati | Aktif |
-| Live Ping dan bar isyarat | Kekal | Kekal |
+Choose the palette icon → Performance mode → Save. Turning it on disables honeycomb motion, border lights, logo animation, blur and pulse effects. Turning it off restores individual choices subject to reduced-motion preferences. The Ping 1.1.1.1 / QMI switch is independent.
 
-Pilih ikon palet → Performance mode → Save. OFF mengembalikan pilihan visual asal. Tetapan animasi individu dan pilihan kurangkan gerakan masih dihormati. Ping 1.1.1.1 / QMI mempunyai suis tersendiri. Tetapan disimpan dalam pelayar pada alamat modem yang sama.
-
-| Performance Mode ON | Performance Mode OFF |
+| Performance on | Performance off |
 |---|---|
 | ![ON](docs/V1.0.3/performance-true.png) | ![OFF](docs/V1.0.3/performance-false.png) |
 
-**Pratonton medan login**
+![Username, lock and password visibility controls](docs/V1.0.3/login-fields.png)
 
-![Ikon pengguna, mangga dan butang paparan kata laluan](docs/V1.0.3/login-fields.png)
+## Overview previews · V1.0.4
 
-## Pratonton Overview V1.0.4
-
-| 4G • LTE | 4G+5G • NSA | 5G • SA |
+| LTE | NSA | SA |
 |---|---|---|
 | ![LTE](docs/V1.0.4/lte.png) | ![NSA](docs/V1.0.4/nsa.png) | ![SA](docs/V1.0.4/sa.png) |
 
-Simulasi bar isyarat dan ping. Label mengikut sambungan aktif, bukan senarai band pilihan. Bar menggunakan RSRP LTE bagi NSA jika tersedia. Tiada bacaan dipaparkan sebagai —. Tema tidak mengubah band atau mod modem.
+Simulated signal and ping values illustrate the active connection. Router Status combines CPU, memory and temperature. Storage shows system and temporary files. Separate device, CPU, memory and temperature cards have been removed from saved layouts.
 
-CPU, memori dan suhu hanya dalam Router Status. System dan Temporary files kekal di Storage. Kad Connected devices, CPU load, Memory dan Temperature yang berasingan dibuang termasuk daripada susunan tersimpan.
+## V1.0.1 gallery
 
-## Arkib pratonton V1.0.1
-
-| Login | Overview | Router Status | Amaran suhu |
+| Login | Overview | Router status | Temperature warning |
 |---|---|---|---|
 | [![01-Login](docs/V1.0.1/01-Login.png)](docs/V1.0.1/01-Login.png) | [![02-Overview](docs/V1.0.1/02-Overview.png)](docs/V1.0.1/02-Overview.png) | [![03-Status](docs/V1.0.1/03-Status.png)](docs/V1.0.1/03-Status.png) | [![04-Warning](docs/V1.0.1/04-Warning.png)](docs/V1.0.1/04-Warning.png) |
 
-| Quick actions | Menu | Tetapan | Warna aksen |
+| Quick actions | Menu | Settings | Accent color |
 |---|---|---|---|
 | [![05-Actions](docs/V1.0.1/05-Actions.png)](docs/V1.0.1/05-Actions.png) | [![06-Menu](docs/V1.0.1/06-Menu.png)](docs/V1.0.1/06-Menu.png) | [![07-Settings](docs/V1.0.1/07-Settings.png)](docs/V1.0.1/07-Settings.png) | [![08-Accent](docs/V1.0.1/08-Accent.png)](docs/V1.0.1/08-Accent.png) |
 
-Galeri dan video V1.0.1 di atas ialah simulasi reka bentuk. Nilai, ikon dan susun atur sebenar bergantung pada peranti, versi LuCI dan tetapan. [Lihat gambar gabungan](docs/V1.0.1/Hornet-Detail.png) · [Video MP4 dalam repo](docs/V1.0.1/Hornet-Preview.mp4) · [Sejarah keluaran](CHANGELOG.md) · [Ujian](https://github.com/H-Rifki/Hornet-Theme/actions/workflows/theme-release.yml)
+These simulations vary with the device, LuCI version and settings. [Contact sheet](docs/V1.0.1/Hornet-Detail.png) · [Video](docs/V1.0.1/Hornet-Preview.mp4) · [Changelog](CHANGELOG.md) · [Tests](https://github.com/H-Rifki/Hornet-Theme/actions/workflows/theme-release.yml)
 
-## Ciri tema
+## Features and preferences
 
-- **HORNET THEME** di skrin login. Selepas login, menu sisi dan bar atas menggunakan hostname peranti.
-- **Router Status** menggabungkan CPU, memori dan suhu. Warna amaran bermula pada 80% atau 75°C dan kritikal pada 95% atau 85°C. Ini panduan visual tema. Had sebenar bergantung pada perkakasan.
-- **Storage** menunjukkan baki dan bar penggunaan sistem serta fail sementara. Bacaan yang tiada ditandakan sebagai tidak tersedia.
-- **Quick actions** membuka halaman Backup dan Reboot jika tersedia, serta tetapan tema. Pengesahan kekal di LuCI.
-- **Ping** menghantar satu paket ke 1.1.1.1 setiap 1 saat semasa Overview aktif. Sumber isyarat yang disokong ialah telstra-cell status, sampel semasa aw1000-leds atau uqmi melalui network.wwan.device. Matikan Ping 1.1.1.1 / QMI untuk menghentikan semakan ini. Status Online berdasarkan antara muka WAN.
-- Latar sarang lebah, ketelusan logo dan animasi boleh dilaras. Download / Upload lebih padat dan graf sehingga empat antara muka dikekalkan.
+- Login displays HORNET THEME. After login the sidebar and top bar use the device hostname.
+- Router Status indicates a warning at 80% or 75°C and critical at 95% or 85°C. Actual hardware limits vary. Storage shows available space and marks missing readings.
+- Quick actions open Backup, Reboot and theme settings where available. LuCI handles confirmation.
+- Overview sends one ping per second. Signal sources include telstra-cell status, aw1000-leds samples and uqmi via network.wwan.device. Turn off Ping 1.1.1.1 / QMI to stop polling. Online status uses the WAN interface.
+- Use the palette or **System → Hornet Theme** for colors, honeycomb background, image, dark mode, opacity and animation. The traffic view supports four interfaces.
+- Border Lights supports all cards or a specific card, color, 0.25×–5× speed and 1–10 lights. Per-card settings take priority.
+- In Customize Overview, drag or use arrows. Reset → Save layout applies the latest order. Preferences and images are browser-local per modem address. Reset → Save restores the Hornet logo and one gold light.
 
-## Tetapan tema
+## SSH installation
 
-- Pilih ikon palet pada header atau **System → Hornet Theme** untuk menukar warna, gambar, mod gelap dan ketelusan.
-- Dalam **Border Lights**, pilih **All cards** atau satu kad. Laraskan warna, kelajuan 0.25× hingga 5× dan bilangan cahaya 1 hingga 10. Tetapan khusus kad mengatasi tetapan umum.
-- Tekan **Customize Overview** di bawah kad terakhir. Seret atau gunakan anak panah. Untuk mendapatkan susunan lalai baharu, tekan **Reset → Save layout**.
-- Gambar latar dan pilihan tema disimpan dalam pelayar pada alamat modem yang digunakan. Gunakan **Reset → Save** dalam Theme Settings untuk kembali kepada logo Hornet dan satu cahaya emas.
+Use root SSH, ucode LuCI, Bootstrap fallback and Internet access. Save pending changes and keep SSH open until LuCI works. The installer detects IPK or APK, verifies V1.0.5 checksums, activates Hornet and restarts rpcd. APKs are unsigned and use --allow-untrusted. Proceed only if you trust the source. Hardware installation remains unverified. Lua-only LuCI is incompatible.
 
-## Pemasangan SSH
-
-Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootstrap dan akses Internet. Simpan perubahan LuCI sebelum memasang. Pastikan sesi SSH kekal terbuka sehingga LuCI boleh dimuat semula. Pemasang memilih IPK atau APK, menyemak SHA-256 pakej daripada keluaran V1.0.5, mengaktifkan Hornet dan memulakan semula rpcd. APK tidak ditandatangani dan dipasang dengan --allow-untrusted. Jalankan hanya jika anda mempercayai sumber ini.
+The English installer in this checkout has SHA-256 `8d8a381f52d7a529f88898b2a7042202f7eab22e314c32b9bab42158f496c44a`. Run `sh install.sh` from a verified checkout. The following historical command uses the original [V1.0.5 installer](https://github.com/H-Rifki/Hornet-Theme/releases/download/V1.0.5/install.sh) and its original checksum. Its messages may appear in Malay.
 
 ```sh
 (
@@ -100,13 +77,11 @@ Gunakan SSH root pada OpenWrt dengan LuCI berasaskan ucode, tema sandaran Bootst
 )
 ```
 
-Jika berjaya, terminal memaparkan **Hornet Theme V1.0.5 aktif**. Muat semula LuCI. Jika GitHub timeout, muat turun install.sh, SHA256SUMS dan pakej yang sepadan daripada [keluaran V1.0.5](https://github.com/H-Rifki/Hornet-Theme/releases/tag/V1.0.5), pindahkan ke direktori yang sama di modem dan jalankan `sh install.sh local`. Kemas kini indeks pengurus pakej masih memerlukan akses ke repositori firmware.
+Reload LuCI after activation. For local installation, keep the installer, release SHA256SUMS and matching release package together on the modem and run `sh install.sh local`. Package indexes still need repository access. Older root-level packages are build inputs.
 
-Gunakan aset daripada Releases. Pakej lama di akar repo ialah bahan binaan. Pakej V1.0.5 memerlukan LuCI ucode dan belum diuji pada modem fizikal. Jangan pasang pada LuCI lama berasaskan Lua sahaja.
+## Bootstrap recovery
 
-## Pemulihan Bootstrap
-
-Jika LuCI gagal dipaparkan, gunakan SSH untuk mengaktifkan Bootstrap yang telah dipasang.
+If LuCI cannot load, use SSH to switch back to the installed Bootstrap theme.
 
 ```sh
 test -r /usr/share/ucode/luci/template/themes/bootstrap/header.ut &&
@@ -116,7 +91,7 @@ uci commit luci &&
 /etc/init.d/rpcd restart
 ```
 
-Selepas mengesahkan LuCI boleh dibuka dengan Bootstrap, jika mahu membuang Hornet, jalankan blok ini.
+Confirm Bootstrap loads before optionally removing Hornet.
 
 ```sh
 if [ "$(uci -q get luci.main.mediaurlbase)" = /luci-static/bootstrap ]; then
@@ -125,6 +100,6 @@ if [ "$(uci -q get luci.main.mediaurlbase)" = /luci-static/bootstrap ]; then
 fi
 ```
 
-## Kredit dan ujian
+## Credits and tests
 
-Diubah suai daripada [luci-theme-carbon](https://github.com/mrjoechen/luci-theme-carbon) untuk Hornet. Lihat LICENSE untuk Apache License 2.0. Logo Hornet dibekalkan oleh pemilik projek. Ujian Chromium menggunakan data simulasi. Ujian pemasangan pada perkakasan sebenar masih diperlukan.
+Adapted from [luci-theme-carbon](https://github.com/mrjoechen/luci-theme-carbon) under Apache License 2.0. See LICENSE. The project owner supplied the Hornet logo. Chromium tests use simulated data. Test on hardware before deployment.
